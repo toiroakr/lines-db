@@ -217,8 +217,8 @@ snapshots:
 		"e2e": {
 			"devDependencies": {
 				"@ai-sdk/openai": {
-					"specifier": "^4.0.125",
-					"version": "4.0.125",
+					"specifier": "^4.0.126",
+					"version": "4.0.126",
 				},
 				"@e2e-dev/web": {
 					"specifier": "^0.17.0",
@@ -229,8 +229,8 @@ snapshots:
 					"version": "26.6.11",
 				},
 				"ai": {
-					"specifier": "^7.0.184",
-					"version": "7.0.184",
+					"specifier": "^7.0.185",
+					"version": "7.0.185",
 				},
 				"e2e": {
 					"specifier": "^0.25.0",
@@ -559,8 +559,8 @@ snapshots:
 	},
 
 	"packages": {
-		"@ai-sdk/gateway@4.0.157": {
-			"integrity": "sha512-2JL4w9I8pSoIONA9LJDdga+L57ousY2PxJrf+Qx2w4AEjYGynYjUTXNDLFvtmgYx9nfKx+8hQug8Z0YBeP+3yg==",
+		"@ai-sdk/gateway@4.0.158": {
+			"integrity": "sha512-kYAY2Ogh6T5+f0Zj87nfo37F3sV4k3fimsQVShM0no2h5FMLb/7Uflvz9I9gvcYBDEHVhHB8Yr7oOyUNRVWc3g==",
 			"engines": {"node": ">=22"},
 			"peerDependencies": {
 				"zod": {
@@ -570,13 +570,13 @@ snapshots:
 			},
 			"dependencies": {
 				"@ai-sdk/provider": "4.0.39",
-				"@ai-sdk/provider-utils": "5.0.85",
+				"@ai-sdk/provider-utils": "5.0.86",
 				"@vercel/oidc": "3.2.0",
 			},
 		},
 
-		"@ai-sdk/openai@4.0.125": {
-			"integrity": "sha512-YKYn8DVW8YbosdshXfPbcX9J1EORv72TMnw7eLn8i3uX7lHtW+/on5V8cfeGJYci0boDvxv7yD8J7vUovIwaOQ==",
+		"@ai-sdk/openai@4.0.126": {
+			"integrity": "sha512-meqsWzIAUJopCIqJUVU6RuSUnXya8TLT6xrpAaFt0NjltLSWL9CEWsyooxcFxw/eJ7Maxnc56e6miz6Q4/+QXg==",
 			"engines": {"node": ">=22"},
 			"peerDependencies": {
 				"zod": {
@@ -586,12 +586,12 @@ snapshots:
 			},
 			"dependencies": {
 				"@ai-sdk/provider": "4.0.39",
-				"@ai-sdk/provider-utils": "5.0.85",
+				"@ai-sdk/provider-utils": "5.0.86",
 			},
 		},
 
-		"@ai-sdk/provider-utils@5.0.85": {
-			"integrity": "sha512-kpqFmdbhtslrRKbEvX/FuazM/4ZWGweHRczGsz+NTk3lXfqfjLBRrEdyOn+kZV5Lr6RTkfZqH0C5ny/CTFwq+Q==",
+		"@ai-sdk/provider-utils@5.0.86": {
+			"integrity": "sha512-mni1RnIiyLdXGdsZJz5Zq3XyOx4MjeO7oaWfjrNIA2984zdDv44HBNBXjh294dLZ4BV3p9yKqJrC7vBDP5elBQ==",
 			"engines": {"node": ">=22"},
 			"peerDependencies": {
 				"zod": {
@@ -626,12 +626,6 @@ snapshots:
 		"@azure/core-auth@1.10.1": {
 			"integrity": "sha512-ykRMW8PjVAn+RS6ww5cmK9U2CyH9p4Q88YJwvUslfuMmN98w/2rdGRLPqJYObapBCdzBVeDgYWdJnFPFb7qzpg==",
 			"engines": {"node": ">=20.0.0"},
-			"peerDependencies": {
-				"supports-color": {
-					"version": "7.2.0",
-					"below": true,
-				},
-			},
 			"dependencies": {
 				"@azure/abort-controller": "2.1.2",
 				"@azure/core-util": "1.13.1",
@@ -642,12 +636,6 @@ snapshots:
 		"@azure/core-client@1.10.2": {
 			"integrity": "sha512-1D2LpsU7y9xrqKjdIbsB7PlrRePw0xsVV8p+AKTlzITrWmscajryfJCdDJB/oGwvDI5HmRo04eMMADB67uwAwQ==",
 			"engines": {"node": ">=20.0.0"},
-			"peerDependencies": {
-				"supports-color": {
-					"version": "7.2.0",
-					"below": true,
-				},
-			},
 			"dependencies": {
 				"@azure/abort-controller": "2.1.2",
 				"@azure/core-auth": "1.10.1",
@@ -667,12 +655,6 @@ snapshots:
 		"@azure/core-rest-pipeline@1.24.0": {
 			"integrity": "sha512-PpLsoDQ3AMmKZ0VU+0GrmqMxgp/sExjlVm4R+nLWngeoEGAzOIPVifaxKGU5gMv+nWELUoHfvrolWD+ZS/nFJg==",
 			"engines": {"node": ">=20.0.0"},
-			"peerDependencies": {
-				"supports-color": {
-					"version": "7.2.0",
-					"below": true,
-				},
-			},
 			"dependencies": {
 				"@azure/abort-controller": "2.1.2",
 				"@azure/core-auth": "1.10.1",
@@ -695,12 +677,6 @@ snapshots:
 		"@azure/core-util@1.13.1": {
 			"integrity": "sha512-XPArKLzsvl0Hf0CaGyKHUyVgF7oDnhKoP85Xv6M4StF/1AhfORhZudHtOyf2s+FcbuQ9dPRAjB8J2KvRRMUK2A==",
 			"engines": {"node": ">=20.0.0"},
-			"peerDependencies": {
-				"supports-color": {
-					"version": "7.2.0",
-					"below": true,
-				},
-			},
 			"dependencies": {
 				"@azure/abort-controller": "2.1.2",
 				"@typespec/ts-http-runtime": "0.3.6",
@@ -711,12 +687,6 @@ snapshots:
 		"@azure/identity@4.13.3": {
 			"integrity": "sha512-zGQPtqvXPgSA8yfV2CkIQ1qirqk0p9AIVpC5uEkdXQYcKl07QHvyaGYRnZOk0AsQUmxNb4wfkcwY5di8Z5xa9A==",
 			"engines": {"node": ">=22.0.0"},
-			"peerDependencies": {
-				"supports-color": {
-					"version": "7.2.0",
-					"below": true,
-				},
-			},
 			"dependencies": {
 				"@azure/abort-controller": "2.1.2",
 				"@azure/core-auth": "1.10.1",
@@ -736,12 +706,6 @@ snapshots:
 		"@azure/logger@1.3.0": {
 			"integrity": "sha512-fCqPIfOcLE+CGqGPd66c8bZpwAji98tZ4JI9i/mlTNTlsIWslCfpg48s/ypyLxZTump5sypjrKn2/kY7q8oAbA==",
 			"engines": {"node": ">=20.0.0"},
-			"peerDependencies": {
-				"supports-color": {
-					"version": "7.2.0",
-					"below": true,
-				},
-			},
 			"dependencies": {
 				"@typespec/ts-http-runtime": "0.3.6",
 				"tslib": "2.8.1",
@@ -1079,7 +1043,7 @@ snapshots:
 			"peerDependencies": {
 				"ai": {
 					"specifier": "^7.0.0",
-					"version": "7.0.184",
+					"version": "7.0.185",
 					"optional": true,
 				},
 			},
@@ -4427,12 +4391,6 @@ snapshots:
 		"@secretlint/core@10.2.2": {
 			"integrity": "sha512-6rdwBwLP9+TO3rRjMVW1tX+lQeo5gBbxl1I5F8nh8bgGtKwdlCMhMKsBWzWg1ostxx/tIG7OjZI0/BxsP8bUgw==",
 			"engines": {"node": ">=20.0.0"},
-			"peerDependencies": {
-				"supports-color": {
-					"version": "7.2.0",
-					"below": true,
-				},
-			},
 			"dependencies": {
 				"@secretlint/profiler": "10.2.2",
 				"@secretlint/types": "10.2.2",
@@ -4746,12 +4704,6 @@ snapshots:
 		"@typespec/ts-http-runtime@0.3.6": {
 			"integrity": "sha512-jIXhD0eWQ1JA6ln/5Dltyx22UxWNrw0hZmhy2rlv6m6KgF7kplHx3g0fzi09lNmTJQRR91OlemYp3xFnvDK9og==",
 			"engines": {"node": ">=20.0.0"},
-			"peerDependencies": {
-				"supports-color": {
-					"version": "7.2.0",
-					"below": true,
-				},
-			},
 			"dependencies": {
 				"http-proxy-agent": "7.0.2",
 				"https-proxy-agent": "7.0.6",
@@ -4963,12 +4915,6 @@ snapshots:
 			"integrity": "sha512-JYw4KtAmePIik4F+sGZo8GAfX6IApSQTBhXb28ivfmbzUoojfJHL9mupjV0E/cckzSdrxdu4jUCj8tKDddV5kQ==",
 			"engines": {"node": ">= 22"},
 			"hasBin": true,
-			"peerDependencies": {
-				"supports-color": {
-					"version": "7.2.0",
-					"below": true,
-				},
-			},
 			"dependencies": {
 				"@azure/identity": "4.13.3",
 				"@napi-rs/keyring": "1.3.0",
@@ -5050,8 +4996,8 @@ snapshots:
 			"engines": {"node": ">= 14"},
 		},
 
-		"ai@7.0.184": {
-			"integrity": "sha512-IiRPrPtvbc6xhkDCsj3xsTXrCvQWYZdHs+KXKQmvAMcQ/x62qFVD2lQE9EkZkUPxhWTzf1n70B2SUPS9qHR6lA==",
+		"ai@7.0.185": {
+			"integrity": "sha512-+35KFsrSboiWoPrq5q9hhiLiI/E11H0u2eLzI+R7SoNiI/Q93VDQMedNmFzvasmtN5ash7zHRU5d30qp1R9hxQ==",
 			"engines": {"node": ">=22"},
 			"peerDependencies": {
 				"zod": {
@@ -5060,9 +5006,9 @@ snapshots:
 				},
 			},
 			"dependencies": {
-				"@ai-sdk/gateway": "4.0.157",
+				"@ai-sdk/gateway": "4.0.158",
 				"@ai-sdk/provider": "4.0.39",
-				"@ai-sdk/provider-utils": "5.0.85",
+				"@ai-sdk/provider-utils": "5.0.86",
 			},
 		},
 
@@ -5258,7 +5204,6 @@ snapshots:
 			"peerDependencies": {
 				"supports-color": {
 					"specifier": "*",
-					"version": "7.2.0",
 					"optional": true,
 				},
 			},
@@ -5348,7 +5293,7 @@ snapshots:
 				},
 				"@ai-sdk/openai": {
 					"specifier": "^4.0.0",
-					"version": "4.0.125",
+					"version": "4.0.126",
 					"optional": true,
 				},
 				"@ai-sdk/openai-compatible": {
@@ -5361,7 +5306,7 @@ snapshots:
 				},
 				"ai": {
 					"specifier": "^7.0.0",
-					"version": "7.0.184",
+					"version": "7.0.185",
 					"optional": true,
 				},
 			},
@@ -5605,12 +5550,6 @@ snapshots:
 			"integrity": "sha512-RbJ5/jmFcNNCcDV5o9eTnBLJ/HszWV0P73bc+Ff4nS/rJj+YaS6IGyiOL0VoBYX+l1Wrl3k63h/KrH+nhJ0XvQ==",
 		},
 
-		"has-flag@4.0.0": {
-			"integrity": "sha512-EykJT/Q1KjTWctppgIAgfSO0tKVuZUjhgMr17kqTumMl6Afv3EISleU7qZUzoXDFTAHTDC4NOoG/ZxU3EvlMPQ==",
-			"engines": {"node": ">=8"},
-			"optional": true,
-		},
-
 		"has-symbols@1.1.0": {
 			"integrity": "sha512-1cDNdwJ2Jaohmb3sg4OmKaMBwuC48sYni5HUw2DvsC8LjGTLK9h+eb1X6RyuOHe4hT0ULCW68iomhjUoKUqlPQ==",
 			"engines": {"node": ">= 0.4"},
@@ -5647,12 +5586,6 @@ snapshots:
 		"http-proxy-agent@7.0.2": {
 			"integrity": "sha512-T1gkAiYYDWYx3V5Bmyu7HcfcvL7mUrTWiM6yOfa3PIphViJ/gFPbvidQ+veqSOHci/PxBcDabeUNCzpOODJZig==",
 			"engines": {"node": ">= 14"},
-			"peerDependencies": {
-				"supports-color": {
-					"version": "7.2.0",
-					"below": true,
-				},
-			},
 			"dependencies": {
 				"agent-base": "7.1.4",
 				"debug": "4.4.3",
@@ -5662,12 +5595,6 @@ snapshots:
 		"https-proxy-agent@7.0.6": {
 			"integrity": "sha512-vK9P5/iUfdl95AI+JVyUuIcVtd4ofvtrOr3HNtM2yxC9bnMbEdp3x01OhQNnjb8IJYi38VlTE3mBXwcfvywuSw==",
 			"engines": {"node": ">= 14"},
-			"peerDependencies": {
-				"supports-color": {
-					"version": "7.2.0",
-					"below": true,
-				},
-			},
 			"dependencies": {
 				"agent-base": "7.1.4",
 				"debug": "4.4.3",
@@ -6873,15 +6800,6 @@ snapshots:
 			"integrity": "sha512-XXWIQt633/EpAFx8aZDOTjBzrCaGmhvEQlQo6MVPfa2OzO2cWo+4hV9h+6UkHYlXGfy+ODXKUdP7Pthmcu5ATw==",
 		},
 
-		"supports-color@7.2.0": {
-			"integrity": "sha512-qpCAvRl9stuOHveKsn7HncJRvv501qIacKzQlO/+Lwxc9+0q2wLyv4Dfvt80/DPn2pqOBsJdDiogXGR9+OvwRw==",
-			"engines": {"node": ">=8"},
-			"optional": true,
-			"dependencies": {
-				"has-flag": "4.0.0",
-			},
-		},
-
 		"tagged-tag@1.0.0": {
 			"integrity": "sha512-yEFYrVhod+hdNyx7g5Bnkkb0G6si8HJurOoOEgC8B/O0uXLHlaey/65KRv6cuWBNhBgHKAROVpc7QyYqE5gFng==",
 			"engines": {"node": ">=20"},
@@ -7010,7 +6928,6 @@ snapshots:
 				},
 				"tsx": {
 					"specifier": "*",
-					"version": "4.23.14",
 					"optional": true,
 				},
 				"typescript": {
@@ -7047,19 +6964,6 @@ snapshots:
 
 		"tslib@2.8.1": {
 			"integrity": "sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==",
-		},
-
-		"tsx@4.23.14": {
-			"integrity": "sha512-yFwMnbAsUFz/T3kR8P2ENc/DDUaYd9tKg4oVYo0lhkX0LlK4UuqYAO6mpQ2y6lmcyip1uPJ34C2kPACopDwG4w==",
-			"engines": {"node": ">=18.0.0"},
-			"hasBin": true,
-			"optional": true,
-			"dependencies": {
-				"esbuild": "0.28.2",
-			},
-			"optionalDependencies": {
-				"fsevents": "2.3.3",
-			},
 		},
 
 		"tunnel@0.0.6": {
@@ -7229,7 +7133,6 @@ snapshots:
 				},
 				"tsx": {
 					"specifier": "^4.8.1",
-					"version": "4.23.14",
 					"optional": true,
 				},
 				"yaml": {
