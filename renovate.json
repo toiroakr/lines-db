@@ -43,12 +43,6 @@
       "rangeStrategy": "bump"
     },
     {
-      "description": "e2e depends on an exact @e2e-dev/core version. A range like ^0.26.0 lets pnpm pick the newest e2e, whose core is younger than minimumReleaseAge and is not in minimumReleaseAgeExclude, so the lockfile cannot be regenerated. Exact versions keep the pick to the release Renovate already aged.",
-      "matchDatasources": ["npm"],
-      "matchPackageNames": ["e2e", "@e2e-dev/web"],
-      "rangeStrategy": "pin"
-    },
-    {
       "description": "React and react-dom must be updated together because their runtime versions must match.",
       "matchDatasources": ["npm"],
       "matchPackageNames": ["react", "react-dom"],

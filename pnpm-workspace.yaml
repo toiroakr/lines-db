@@ -16,8 +16,6 @@ allowBuilds:
 minimumReleaseAge: 4320
 minimumReleaseAgeExclude:
   # Not held back: every release of these is younger than the cutoff, so no mature one exists to pin
-  - e2e
-  - '@e2e-dev/web'
   - '@politty/loculus'
   - loculus
   - '@loculus/rolldown'
