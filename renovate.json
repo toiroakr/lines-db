@@ -55,6 +55,21 @@
       "groupName": "ai sdk"
     },
     {
+      "matchDatasources": ["npm"],
+      "matchPackageNames": ["e2e", "@e2e-dev/*"],
+      "groupName": "e2e"
+    },
+    {
+      "matchDatasources": ["npm"],
+      "matchPackageNames": ["loculus", "@loculus/rolldown", "@politty/loculus"],
+      "groupName": "loculus"
+    },
+    {
+      "matchDatasources": ["npm"],
+      "matchPackageNames": ["oxfmt", "oxlint"],
+      "groupName": "oxc"
+    },
+    {
       "description": "GitHub Actions digest updates can lack release timestamps; require manual review.",
       "matchManagers": ["github-actions"],
       "matchUpdateTypes": ["digest"],
