@@ -160,7 +160,7 @@ describe('tableSchemaOf', () => {
     ['"a" | string', 'TEXT'],
     ['"a | b"', 'TEXT'],
     ['"a | b" | "c"', 'TEXT'],
-    ['"say \\\"x | y\\\""', 'TEXT'],
+    ['"say \\"x | y\\""', 'TEXT'],
     ['Array<string | number>', 'JSON'],
     ['string[]', 'JSON'],
     ['{ a: string; }', 'JSON'],
