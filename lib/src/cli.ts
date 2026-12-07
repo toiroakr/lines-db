@@ -510,10 +510,8 @@ async function migrateDirectory(
   const db = LinesDB.create({ dataDir: dirPath, writeBackFields: options.writeBackFields });
   const initResult = unwrap(await db.initialize({ detailedValidate: true }));
 
-  if (initResult.warnings.length > 0) {
-    for (const warning of initResult.warnings) {
-      console.warn(styleText('yellow', `⚠ ${warning}`));
-    }
+  for (const warning of initResult.warnings) {
+    console.warn(styleText('yellow', `⚠ ${warning}`));
   }
 
   if (!initResult.valid) {
@@ -688,10 +686,8 @@ async function migrateFile(
   const db = LinesDB.create({ dataDir, writeBackFields: options.writeBackFields });
   const initResult = unwrap(await db.initialize({ tableName, transform, detailedValidate: true }));
 
-  if (initResult.warnings.length > 0) {
-    for (const warning of initResult.warnings) {
-      console.warn(styleText('yellow', `⚠ ${warning}`));
-    }
+  for (const warning of initResult.warnings) {
+    console.warn(styleText('yellow', `⚠ ${warning}`));
   }
 
   if (!initResult.valid) {
