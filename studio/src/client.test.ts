@@ -27,6 +27,12 @@ describe('studio client', () => {
     expect(calls[0].init.headers).toEqual({ Authorization: 'Bearer secret' });
   });
 
+  it('rejects a successful answer that is not JSON, instead of passing it on as the result', async () => {
+    const fetch = async () => new Response('<html>proxy</html>', { status: 200 });
+
+    await expect(createStudioClient({ token: 't', fetch }).tables()).rejects.toThrow();
+  });
+
   it('adds the slash a mount path lacks, so the request does not land on `/seedapi/tables`', async () => {
     const { calls, fetch } = answering({});
     await createStudioClient({ token: 't', baseUrl: '/seed', fetch }).tables();

@@ -128,12 +128,17 @@ import '@lines-db/studio/ui/style.css';
 const { token, headers } = adoptPage();
 const client = createStudioClient({ token, headers, baseUrl: '/seed/' });
 
-<Studio
-  client={client}
-  renderTitle={(table) => <MyTitle name={table?.name} rows={table?.shown} />}
-  headerEnd={<DatasetSelect />}
-  hide={{ themeToggle: true }}
-/>;
+// `MyTitle` and `DatasetSelect` are components of your own
+export function SeedStudio() {
+  return (
+    <Studio
+      client={client}
+      renderTitle={(table) => <MyTitle name={table?.name} rows={table?.shown} />}
+      headerEnd={<DatasetSelect />}
+      hide={{ themeToggle: true }}
+    />
+  );
+}
 ```
 
 - `baseUrl` is where the handler is mounted (`/seed` and `/seed/` are the same). It defaults to the address the page was served from.
@@ -141,9 +146,9 @@ const client = createStudioClient({ token, headers, baseUrl: '/seed/' });
 - The studio keeps the table and the schema it shows to itself, so the address bar and history of your page are left alone. Pass `navigation` to keep them elsewhere: `hashNavigation` (from `@lines-db/studio/ui`) uses the `#table` of the address, as the page the handler serves does.
 - `renderTitle` replaces the table name and row count at the start of the header. It is told the open table's `name`, `rowCount` and how many rows are `shown`, or nothing when there are no tables.
 - `headerEnd` is shown after the studio's own controls at the end of the header. `hide.themeToggle` removes the theme button, for a host that decides the theme.
-- Colors are CSS variables (`--background`, `--foreground`, `--card`, `--primary`, `--border` and the like, the names the Tailor Platform's AppShell uses; the full list is in `studio-ui/src/studio.css`). The defaults sit under `:where(:root, .lines-db-studio)`, so any rule of yours beats them whatever the order. The studio puts itself in a `.lines-db-studio` element and marks only that: the theme button sets `data-theme` on it and remembers the choice in `localStorage` under its own key, and `color-scheme` is set on it, not on `<html>`. A `dark` or `light` class on `<html>`, or `data-theme="dark"` or `"light"`, picks the colors until the button is used; with none, the studio follows the system. Dialogs and tooltips are put inside that element too.
+- Colors are CSS variables (`--background`, `--foreground`, `--card`, `--primary`, `--border` and the like, the names the Tailor Platform's AppShell uses; the full list is in `studio-ui/src/studio.css`). The defaults sit under `:where(.lines-db-studio)`, so any rule of yours beats them whatever the order. The studio puts itself in a `.lines-db-studio` element and marks only that: the theme button sets `data-theme` on it and remembers the choice in `localStorage` under its own key, and `color-scheme` is set on it, not on `<html>`. A `dark` or `light` class on `<html>` or an ancestor, or `data-theme="dark"` or `"light"`, picks the colors until the button is used; with none, the studio follows the system. Dialogs and tooltips are put inside that element too.
 - The style sheet holds Tailwind's base styles and the studio's utilities, and leaves `html`, `body` and the page size to you. The base styles are not limited to the studio: they also reset the elements of your page that you do not style yourself (headings become 16px with normal weight, buttons lose their background and border), so give those the styles you want. Give the component a parent with a height.
 - `react` and `react-dom` are peer dependencies of `@lines-db/studio/ui`, and the component uses the `@lines-db/studio/client` your page has.
-- `createStudioClient` has `tables`, `schema`, `rows`, `save`, `check` and `onChange`, with the response types exported next to it. It reads the token again on every request when given a function, and sends `headers` with each one.
+- `createStudioClient` has `tables`, `schema`, `rows`, `save`, `check` and `onChange`, with the response types exported next to it. It reads the token again on every request when given a function, and sends `headers` with each one. `onChange` is the exception: an event source cannot send headers, so it carries the token in the address, read once when it opens, and the browser reconnects with that same one.
 
 TypeScript schema files require a loader such as `amaro/transform`. The lines-db CLI registers it automatically. When starting from code, register a loader before loading the schemas.

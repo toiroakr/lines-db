@@ -19,25 +19,31 @@ export type StudioProps = HeaderSlots & {
   navigation?: Navigation;
 };
 
-const ids = new WeakMap<StudioClient, number>();
+const ids = new WeakMap<object, number>();
 let nextId = 0;
-const idOf = (client: StudioClient) => {
-  let id = ids.get(client);
-  if (id === undefined) ids.set(client, (id = nextId++));
+const idOf = (key: object) => {
+  let id = ids.get(key);
+  if (id === undefined) ids.set(key, (id = nextId++));
   return id;
 };
 
-export function Studio({ client, navigation, ...slots }: StudioProps) {
+/** Keyed by the client, so a new client starts over, with its own place as well as its own edits */
+function StudioFor({ client, navigation, ...slots }: StudioProps) {
   const [own] = useState(() => createMemoryNavigation());
+  const given = navigation ?? own;
   return (
-    <StudioClientProvider key={idOf(client)} client={client}>
-      <NavigationProvider navigation={navigation ?? own}>
+    <StudioClientProvider client={client}>
+      <NavigationProvider navigation={given}>
         <StudioScope>
-          <App {...slots} />
+          <App key={idOf(given)} {...slots} />
         </StudioScope>
       </NavigationProvider>
     </StudioClientProvider>
   );
+}
+
+export function Studio(props: StudioProps) {
+  return <StudioFor key={idOf(props.client)} {...props} />;
 }
 
 export { hashNavigation, type Navigation, type Place, type PlaceState } from './lib/navigation.js';

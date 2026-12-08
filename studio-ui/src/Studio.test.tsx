@@ -34,9 +34,9 @@ const clientOf = (overrides: Partial<StudioClient> = {}): StudioClient => ({
   ...overrides,
 });
 
-describe('Studio', () => {
-  afterEach(cleanup);
+afterEach(cleanup);
 
+describe('Studio', () => {
   it('shows the tables of the client it is given, not those of the server that served the page', async () => {
     const tables = vi.fn(clientOf().tables);
     render(<Studio client={clientOf({ tables })} />);

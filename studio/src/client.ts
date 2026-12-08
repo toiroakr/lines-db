@@ -196,9 +196,9 @@ function mergeHeaders(...sets: Record<string, string>[]): Record<string, string>
 }
 
 async function readJson<T>(response: Response): Promise<T> {
-  const body = (await response.json().catch(() => ({ message: response.statusText }))) as T & { message?: string };
-  if (!response.ok) throw { status: response.status, ...body } as WriteError;
-  return body;
+  if (response.ok) return (await response.json()) as T;
+  const body = (await response.json().catch(() => ({ message: response.statusText }))) as { message?: string };
+  throw { status: response.status, ...body } as WriteError;
 }
 
 export function createStudioClient(options: StudioClientOptions): StudioClient {

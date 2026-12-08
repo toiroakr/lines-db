@@ -39,7 +39,7 @@
 }
 
 /* Colors after Prisma Studio: a white grid with slate lines and indigo for what is picked, navy when dark */
-:where(:root, .lines-db-studio) {
+:where(.lines-db-studio) {
   --radius: 0.5rem;
   --background: #ffffff;
   --foreground: #1a202c;
@@ -70,8 +70,6 @@
 }
 
 :where(
-  :root[data-theme='dark'],
-  :root.dark,
   .lines-db-studio[data-theme='dark'],
   :is(.dark, [data-theme='dark']) .lines-db-studio:not([data-theme='light'])
 ) {
@@ -104,10 +102,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :where(
-    :root:not([data-theme='light'], .light),
-    :root:not([data-theme='light'], .light) .lines-db-studio:not([data-theme])
-  ) {
+  :where(:root:not([data-theme='light'], .light) .lines-db-studio:not([data-theme])) {
     --background: #161b26;
     --foreground: #e2e8f0;
     --card: #1d2330;
@@ -172,7 +167,7 @@
 }
 
 @layer base {
-  * {
+  :where(.lines-db-studio, .lines-db-studio *) {
     @apply border-border outline-ring/50;
   }
 }
