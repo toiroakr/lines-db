@@ -372,6 +372,14 @@ snapshots:
 		"studio": {
 			"name": "@lines-db/studio",
 			"dependencies": {
+				"react": {
+					"specifier": ">=19",
+					"version": "19.3.1",
+				},
+				"react-dom": {
+					"specifier": ">=19",
+					"version": "19.3.1",
+				},
 				"zygiella": "0.1.5",
 			},
 			"devDependencies": {

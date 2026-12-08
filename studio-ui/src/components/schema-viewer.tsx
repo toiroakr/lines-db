@@ -8,7 +8,8 @@ import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Tabs } from 'radix-ui';
-import { fetchSchema, type SchemaDefinition, type SchemaResponse } from '@/lib/api';
+import type { SchemaDefinition, SchemaResponse } from '@lines-db/studio/client';
+import { useStudioClient } from '@/lib/client';
 
 /** How the schema of another table is reached: where its link points, and what a plain click on it does */
 interface SchemaLinks {
@@ -65,13 +66,14 @@ export function SchemaDialog({
   onOpenSchema: (table: string) => void;
   onClose: () => void;
 }) {
+  const client = useStudioClient();
   const [loaded, setLoaded] = useState<{ table: string; result: SchemaResponse | { error: string } }>();
   // Not shown for another table: the render that follows a change of `table` still holds the previous result
   const schema = loaded?.table === table ? loaded.result : undefined;
 
   useEffect(() => {
     let current = true;
-    fetchSchema(table).then(
+    client.schema(table).then(
       (response) => current && setLoaded({ table, result: response }),
       (error: { message?: string }) =>
         current && setLoaded({ table, result: { error: error.message ?? 'The schema file could not be read' } }),
@@ -79,7 +81,7 @@ export function SchemaDialog({
     return () => {
       current = false;
     };
-  }, [table]);
+  }, [client, table]);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>

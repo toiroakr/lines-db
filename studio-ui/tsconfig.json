@@ -10,7 +10,7 @@
     "skipLibCheck": true,
     "isolatedModules": true,
     "types": ["vite/client"],
-    "paths": { "@/*": ["./src/*"] }
+    "paths": { "@/*": ["./src/*"], "@lines-db/studio/client": ["../studio/src/client.ts"] }
   },
   "include": ["src", "vite.config.ts"]
 }

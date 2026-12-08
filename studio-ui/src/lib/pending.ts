@@ -1,4 +1,7 @@
+import type { Batch } from '@lines-db/studio/client';
 import type { JsonObject, JsonValue } from './types';
+
+export type { Batch };
 
 /** An edited row's set values and the fields it hands back to the schema */
 interface RowEdit {
@@ -120,15 +123,6 @@ export function toggleDelete(pending: Pending, key: JsonValue): Pending {
 export function countChanges(pending: Pending): number {
   const edited = Object.keys(pending.edits).filter((key) => !Object.hasOwn(pending.deletes, key));
   return edited.length + pending.inserts.length + Object.keys(pending.deletes).length;
-}
-
-export interface Batch {
-  inserts: JsonObject[];
-  insertDataDirs?: string[];
-  updates: Array<{ key: JsonValue; changes: JsonObject; resetToDefault?: string[] }>;
-  deletes: JsonValue[];
-  /** For a table with failing rows, addressed by index: the file its rows were read from */
-  revision?: string;
 }
 
 export function toBatch(pending: Pending): Batch {

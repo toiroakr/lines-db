@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { checkChanges, fieldIssues, issuesFor, issuePath, useLiveCheck } from './check';
+import { fieldIssues, issuesFor, issuePath, useLiveCheck } from './check';
 
 describe('issuesFor', () => {
   it('keeps the issues about the edited field and its nested values', () => {
@@ -25,40 +25,6 @@ describe('issuesFor', () => {
     expect(issuesFor('name', { ok: false, issues: [{ message: 'Unique constraint failed' }] })).toEqual([
       { message: 'Unique constraint failed' },
     ]);
-  });
-});
-
-describe('checkChanges', () => {
-  const answer = (status: number, body: unknown) =>
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(body), { status }));
-  const batch = { inserts: [], updates: [], deletes: [] };
-  afterEach(() => vi.restoreAllMocks());
-
-  it('reads a refused change as its issues', async () => {
-    answer(200, { ok: false, message: 'Validation failed', issues: [{ message: 'Too small' }] });
-
-    expect(await checkChanges('t', batch, new AbortController().signal)).toEqual({
-      ok: false,
-      message: 'Validation failed',
-      issues: [{ message: 'Too small' }],
-    });
-  });
-
-  it('asks at an address relative to the page, so the studio can be served below a path', async () => {
-    const fetching = answer(200, { ok: true });
-
-    await checkChanges('user data', batch, new AbortController().signal);
-
-    expect(fetching.mock.calls[0][0]).toBe('./api/tables/user%20data/check');
-  });
-
-  it('reads an error response as a check that could not run, not as a refused change', async () => {
-    answer(401, { message: 'Open the URL the server printed' });
-
-    expect(await checkChanges('t', batch, new AbortController().signal)).toEqual({
-      ok: false,
-      failed: 'Open the URL the server printed',
-    });
   });
 });
 

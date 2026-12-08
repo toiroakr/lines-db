@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   AlertTriangle,
   CircleAlert,
@@ -37,15 +37,8 @@ import { CopyPath } from '@/components/copy-path';
 import { NewRecordDialog, RecordDrawer, type FieldModel } from '@/components/record-form';
 import { formatHash, parseHash, schemaOpenedInApp, schemaTrailOf } from '@/lib/hash';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
-import {
-  fetchRows,
-  fetchTables,
-  keyOf,
-  saveChanges,
-  toWriteError,
-  type RowsResponse,
-  type TablesResponse,
-} from '@/lib/api';
+import { toWriteError, type RowsResponse, type TablesResponse } from '@lines-db/studio/client';
+import { useStudioClient } from '@/lib/client';
 import {
   addInsert,
   cellChange,
@@ -67,12 +60,11 @@ import {
   type Batch,
   type Pending,
 } from '@/lib/pending';
-import { cellText, formatValue, isBoolean } from '@/lib/values';
+import { cellText, formatValue, isBoolean, keyOf } from '@/lib/values';
 import { hasTransformed, inputSideColumns, shownOf, type ValueView } from '@/lib/sides';
 import type { Column, Issue, JsonObject, JsonValue, Reference, TableInfo } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { fieldIssues, issuePath } from '@/lib/check';
-import { eventsUrl } from '@/lib/session';
 import { applyTheme, nextTheme, readTheme } from '@/lib/theme';
 
 type Notice = { kind: 'error'; title: string; issues?: Issue[] } | { kind: 'success'; title: string };
@@ -84,7 +76,17 @@ type Opening = { table: string; column: string; value: JsonValue };
 
 const tableFromHash = () => parseHash(location.hash).table;
 
-export function App() {
+/** What a host that shows the studio inside its own page can change of the header */
+export interface HeaderSlots {
+  /** Shown in place of the table name and its row count, told which table is open and how many of its rows are shown */
+  renderTitle?: (table: { name: string; rowCount: number; shown: number } | undefined) => ReactNode;
+  /** Shown after the studio's own controls at the end of the header */
+  headerEnd?: ReactNode;
+  hide?: { themeToggle?: boolean };
+}
+
+export function App({ renderTitle, headerEnd, hide }: HeaderSlots = {}) {
+  const client = useStudioClient();
   const [meta, setMeta] = useState<TablesResponse>();
   const [current, setCurrent] = useState(tableFromHash);
   const [data, setData] = useState<RowsResponse>();
@@ -133,29 +135,32 @@ export function App() {
   const stateRef = useRef({ dirty, editing, current, tableName: table?.name, schemaTable });
   stateRef.current = { dirty, editing, current, tableName: table?.name, schemaTable };
 
-  const load = useCallback(async (name?: string) => {
-    // Not trusting the order responses arrive in: a slower, older load must not overwrite a newer one
-    const id = ++generation.current;
-    try {
-      const tables = await fetchTables();
-      const target = tables.tables.find((candidate) => candidate.name === name) ?? tables.tables[0];
-      const rows = target ? await fetchRows(target.name) : undefined;
-      if (id !== generation.current) return;
-      // Not installed under an edit begun while the rows were read: it would land on rows the user never saw
-      if (stateRef.current.dirty || stateRef.current.editing) {
-        setFilesChanged(true);
-        return;
+  const load = useCallback(
+    async (name?: string) => {
+      // Not trusting the order responses arrive in: a slower, older load must not overwrite a newer one
+      const id = ++generation.current;
+      try {
+        const tables = await client.tables();
+        const target = tables.tables.find((candidate) => candidate.name === name) ?? tables.tables[0];
+        const rows = target ? await client.rows(target.name) : undefined;
+        if (id !== generation.current) return;
+        // Not installed under an edit begun while the rows were read: it would land on rows the user never saw
+        if (stateRef.current.dirty || stateRef.current.editing) {
+          setFilesChanged(true);
+          return;
+        }
+        setMeta(tables);
+        setData(rows);
+        // Not kept across a load: a selected key may now name a row the user never saw
+        setSelected(new Set());
+        setFilesChanged(false);
+      } catch (error) {
+        if (id !== generation.current) return;
+        setNotice({ kind: 'error', title: toWriteError(error).message });
       }
-      setMeta(tables);
-      setData(rows);
-      // Not kept across a load: a selected key may now name a row the user never saw
-      setSelected(new Set());
-      setFilesChanged(false);
-    } catch (error) {
-      if (id !== generation.current) return;
-      setNotice({ kind: 'error', title: toWriteError(error).message });
-    }
-  }, []);
+    },
+    [client],
+  );
 
   useEffect(() => {
     void load(current);
@@ -194,20 +199,11 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const events = new EventSource(eventsUrl());
-    let connectedBefore = false;
-    const refresh = () => {
+    return client.onChange(() => {
       if (stateRef.current.dirty || stateRef.current.editing) setFilesChanged(true);
       else void load(stateRef.current.current);
-    };
-    // Not only on 'changed': a change made while the stream was down sent no event
-    events.addEventListener('open', () => {
-      if (connectedBefore) refresh();
-      connectedBefore = true;
     });
-    events.addEventListener('changed', refresh);
-    return () => events.close();
-  }, [load]);
+  }, [client, load]);
 
   /** Whether the table is now the one shown */
   const selectTable = (name: string, fromHistory = false): boolean => {
@@ -251,7 +247,7 @@ export function App() {
     setEditing(undefined);
     setSaving(true);
     try {
-      const { stillFailing = [] } = await saveChanges(table.name, { ...toBatch(pending), revision: data?.revision });
+      const { stillFailing = [] } = await client.save(table.name, { ...toBatch(pending), revision: data?.revision });
       setPending(emptyPending());
       setSelected(new Set());
       setNotice(
@@ -561,11 +557,17 @@ export function App() {
                 </Button>
               </Tooltip>
             )}
-            <h1 className="min-w-0 truncate text-sm font-semibold">{table?.name ?? 'No tables'}</h1>
-            {table && (
-              <Badge variant="outline">
-                {rows.length} of {table.rowCount} rows
-              </Badge>
+            {renderTitle ? (
+              renderTitle(table && { name: table.name, rowCount: table.rowCount, shown: rows.length })
+            ) : (
+              <>
+                <h1 className="min-w-0 truncate text-sm font-semibold">{table?.name ?? 'No tables'}</h1>
+                {table && (
+                  <Badge variant="outline">
+                    {rows.length} of {table.rowCount} rows
+                  </Badge>
+                )}
+              </>
             )}
             <div className="relative order-last w-full sm:order-none sm:ml-4 sm:w-64">
               <Search className="absolute top-2 left-2.5 size-4 text-muted-foreground" />
@@ -631,7 +633,7 @@ export function App() {
                   </Button>
                 </span>
               </Tooltip>
-              <ThemeToggle />
+              {!hide?.themeToggle && <ThemeToggle />}
               <Tooltip content={formShown ? 'Hide the row form' : 'Show the row form'}>
                 <Button
                   size="icon"
@@ -644,6 +646,7 @@ export function App() {
                   {formShown ? <PanelRightClose className="size-4" /> : <PanelRightOpen className="size-4" />}
                 </Button>
               </Tooltip>
+              {headerEnd}
             </div>
           </header>
           {table && (
