@@ -115,4 +115,40 @@ await studio.close();
 - `requestHeaders` are sent by the page with every API request except the live-reload stream, for a host that checks them before passing a request on. The stream is requested by an event source, which cannot send headers, so the host has to let `GET /api/events` through without them. The values are written into the page, so they are not secrets from anyone who can load it.
 - A write is rejected when its `Origin` header is present and is not the origin of the request URL. A request without `Origin` passes this check, and a write still needs the token and `application/json`.
 
+## Show the studio in your own React page
+
+The page the handler serves is made of two parts you can use apart: a typed client for its API, and the page itself as a React component. Use the component to put the studio inside a page of your own and change what you need of it, or the client alone to build a page of your own.
+
+```tsx
+import { adoptPage, createStudioClient } from '@lines-db/studio/client';
+import { Studio } from '@lines-db/studio/ui';
+import '@lines-db/studio/ui/style.css';
+
+// Serve your page with `<meta name="studio-token" content={studio.token}>` in its head, and read it back here
+const { token, headers } = adoptPage();
+const client = createStudioClient({ token, headers, baseUrl: '/seed/' });
+
+// `MyTitle` and `DatasetSelect` are components of your own
+export function SeedStudio() {
+  return (
+    <Studio
+      client={client}
+      renderTitle={(table) => <MyTitle name={table?.name} rows={table?.shown} />}
+      headerEnd={<DatasetSelect />}
+      hide={{ themeToggle: true }}
+    />
+  );
+}
+```
+
+- `baseUrl` is where the handler is mounted (`/seed` and `/seed/` are the same). It defaults to the address the page was served from.
+- Create the client once and pass the same one on every render. A different client resets the studio: unsaved edits are dropped and the tables are loaded again.
+- The studio keeps the table and the schema it shows to itself, so the address bar and history of your page are left alone. Pass `navigation` to keep them elsewhere, the same one on every render (a different one resets the studio, as a different client does): `hashNavigation` (from `@lines-db/studio/ui`) uses the `#table` of the address, as the page the handler serves does.
+- `renderTitle` replaces the table name and row count at the start of the header. It is told the open table's `name`, `rowCount` and how many rows are `shown`, or nothing when there are no tables.
+- `headerEnd` is shown after the studio's own controls at the end of the header. `hide.themeToggle` removes the theme button, for a host that decides the theme.
+- Colors are CSS variables (`--background`, `--foreground`, `--card`, `--primary`, `--border` and the like, the names the Tailor Platform's AppShell uses; the full list is in `studio-ui/src/studio.css`). The defaults sit under `:where(.lines-db-studio)`, so any rule of yours beats them whatever the order. The studio puts itself in a `.lines-db-studio` element and marks only that: the theme button sets `data-theme` on it and remembers the choice in `localStorage` under its own key, and `color-scheme` is set on it, not on `<html>`. A `dark` or `light` class on `<html>` or on any ancestor of the studio, or `data-theme="dark"` or `"light"`, picks the colors until the button is used; with none, the studio follows the system. Dialogs and tooltips are put inside that element too.
+- The style sheet holds Tailwind's base styles and the studio's utilities, and leaves `html`, `body` and the page size to you. The base styles are not limited to the studio: they also reset the elements of your page that you do not style yourself (headings become 16px with normal weight, buttons lose their background and border), so give those the styles you want. Give the component a parent with a height.
+- `react` and `react-dom` are peer dependencies of `@lines-db/studio/ui`, and the component uses the `@lines-db/studio/client` your page has.
+- `createStudioClient` has `tables`, `schema`, `rows`, `save`, `check` and `onChange`, with the response types exported next to it. It reads the token again on every request when given a function, and sends `headers` with each one. `onChange` is the exception: an event source cannot send headers, so it carries the token in the address, read once when it opens, and the browser reconnects with that same one.
+
 TypeScript schema files require a loader such as `amaro/transform`. The lines-db CLI registers it automatically. When starting from code, register a loader before loading the schemas.

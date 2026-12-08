@@ -15,10 +15,8 @@ export function readTheme(): Theme {
 
 export const nextTheme = (theme: Theme): Theme => order[(order.indexOf(theme) + 1) % order.length];
 
-/** Mark the page with the theme, which the styles read; unmarked, they follow the system */
-export function applyTheme(theme: Theme): void {
-  if (theme === 'system') delete document.documentElement.dataset.theme;
-  else document.documentElement.dataset.theme = theme;
+/** Keep the choice for the next visit; unkept, the studio then follows the system */
+export function rememberTheme(theme: Theme): void {
   try {
     if (theme === 'system') localStorage.removeItem(KEY);
     else localStorage.setItem(KEY, theme);

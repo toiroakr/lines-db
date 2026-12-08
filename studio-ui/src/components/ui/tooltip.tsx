@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Tooltip as TooltipPrimitive } from 'radix-ui';
 import { cn } from '@/lib/utils';
+import { useScope } from '@/lib/scope';
 
 export const TooltipProvider = TooltipPrimitive.Provider;
 
@@ -8,7 +9,7 @@ export function Tooltip({ content, children }: { content: React.ReactNode; child
   return (
     <TooltipPrimitive.Root>
       <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
-      <TooltipPrimitive.Portal>
+      <TooltipPrimitive.Portal container={useScope().container}>
         <TooltipPrimitive.Content
           sideOffset={4}
           className={cn(

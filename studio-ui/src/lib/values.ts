@@ -1,4 +1,4 @@
-import type { Column, JsonValue } from './types';
+import type { Column, JsonObject, JsonValue } from './types';
 import { readJsonc } from './json-ranges';
 
 export type Parsed = { value: JsonValue } | { error: string };
@@ -46,4 +46,8 @@ export function editableText(column: Pick<Column, 'type'>, value: JsonValue | un
   if (value === undefined || value === null) return '';
   if (column.type === 'JSON') return JSON.stringify(value, null, 2);
   return String(value);
+}
+
+export function keyOf(row: JsonObject, primaryKey: string): JsonValue {
+  return row[primaryKey] ?? null;
 }

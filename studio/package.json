@@ -8,18 +8,28 @@
     ".": {
       "types": "./dist/index.d.mts",
       "default": "./dist/index.mjs"
-    }
+    },
+    "./client": {
+      "types": "./dist/client.d.mts",
+      "default": "./dist/client.mjs"
+    },
+    "./ui": {
+      "types": "./ui-lib/types/Studio.d.ts",
+      "default": "./ui-lib/index.js"
+    },
+    "./ui/style.css": "./ui-lib/index.css"
   },
   "files": [
     "dist",
     "ui",
+    "ui-lib",
     "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=22.18.0"
   },
   "scripts": {
-    "build": "tsdown && pnpm --filter @toiroakr/lines-db-studio-ui build",
+    "build": "tsdown && pnpm --filter @toiroakr/lines-db-studio-ui build && pnpm --filter @toiroakr/lines-db-studio-ui build:lib",
     "publint": "publint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
@@ -33,10 +43,18 @@
   },
   "peerDependencies": {
     "lines-db": "workspace:^",
-    "typescript": ">=5 <7 || >=7.1.0-0"
+    "typescript": ">=5 <7 || >=7.1.0-0",
+    "react": ">=19",
+    "react-dom": ">=19"
   },
   "peerDependenciesMeta": {
     "typescript": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
       "optional": true
     }
   },

@@ -17,3 +17,4 @@ tests/**/.test-tmp/
 lefthook-local.yml
 .e2e/
 studio/ui/
+studio/ui-lib/

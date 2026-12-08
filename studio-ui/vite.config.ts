@@ -22,7 +22,12 @@ const studioToken = (): Plugin => ({
 export default defineConfig({
   plugins: [react(), tailwindcss(), studioToken()],
   base: './',
-  resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  resolve: {
+    alias: {
+      '@lines-db/studio/client': fileURLToPath(new URL('../studio/src/client.ts', import.meta.url)),
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+    },
+  },
   build: { outDir: '../studio/ui', emptyOutDir: true },
   server: {
     proxy: {

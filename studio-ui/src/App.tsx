@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   AlertTriangle,
   CircleAlert,
@@ -35,17 +35,10 @@ import { CellEditor } from '@/components/cell-editor';
 import { SchemaDialog } from '@/components/schema-viewer';
 import { CopyPath } from '@/components/copy-path';
 import { NewRecordDialog, RecordDrawer, type FieldModel } from '@/components/record-form';
-import { formatHash, parseHash, schemaOpenedInApp, schemaTrailOf } from '@/lib/hash';
+import { useNavigation } from '@/lib/navigation';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
-import {
-  fetchRows,
-  fetchTables,
-  keyOf,
-  saveChanges,
-  toWriteError,
-  type RowsResponse,
-  type TablesResponse,
-} from '@/lib/api';
+import { toWriteError, type RowsResponse, type TablesResponse } from '@lines-db/studio/client';
+import { useStudioClient } from '@/lib/client';
 import {
   addInsert,
   cellChange,
@@ -67,13 +60,12 @@ import {
   type Batch,
   type Pending,
 } from '@/lib/pending';
-import { cellText, formatValue, isBoolean } from '@/lib/values';
+import { cellText, formatValue, isBoolean, keyOf } from '@/lib/values';
 import { hasTransformed, inputSideColumns, shownOf, type ValueView } from '@/lib/sides';
 import type { Column, Issue, JsonObject, JsonValue, Reference, TableInfo } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { fieldIssues, issuePath } from '@/lib/check';
-import { eventsUrl } from '@/lib/session';
-import { applyTheme, nextTheme, readTheme } from '@/lib/theme';
+import { useScope } from '@/lib/scope';
 
 type Notice = { kind: 'error'; title: string; issues?: Issue[] } | { kind: 'success'; title: string };
 type Editing = { row: 'existing'; key: JsonValue; column: string } | { row: 'new'; id: string; column: string };
@@ -82,19 +74,28 @@ type OpenRow = { row: 'existing'; key: JsonValue } | { row: 'new'; id: string };
 /** A row of another table to open once its rows are read: the one whose column holds the value */
 type Opening = { table: string; column: string; value: JsonValue };
 
-const tableFromHash = () => parseHash(location.hash).table;
+/** What a host that shows the studio inside its own page can change of the header */
+export interface HeaderSlots {
+  /** Shown in place of the table name and its row count, told which table is open and how many of its rows are shown */
+  renderTitle?: (table: { name: string; rowCount: number; shown: number } | undefined) => ReactNode;
+  /** Shown after the studio's own controls at the end of the header */
+  headerEnd?: ReactNode;
+  hide?: { themeToggle?: boolean };
+}
 
-export function App() {
+export function App({ renderTitle, headerEnd, hide }: HeaderSlots = {}) {
+  const client = useStudioClient();
+  const navigation = useNavigation();
   const [meta, setMeta] = useState<TablesResponse>();
-  const [current, setCurrent] = useState(tableFromHash);
+  const [current, setCurrent] = useState(() => navigation.read().table);
   const [data, setData] = useState<RowsResponse>();
   const [pending, setPending] = useState<Pending>(emptyPending);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [editing, setEditing] = useState<Editing>();
   const [filter, setFilter] = useState('');
   const [chosenView, setChosenView] = useState<ValueView>('input');
-  const [schemaTable, setSchemaTable] = useState(() => parseHash(location.hash).schema);
-  const [schemaTrail, setSchemaTrail] = useState(() => schemaTrailOf(history.state));
+  const [schemaTable, setSchemaTable] = useState(() => navigation.read().schema);
+  const [schemaTrail, setSchemaTrail] = useState(() => navigation.read().trail);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(readSidebarCollapsed);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [openRow, setOpenRow] = useState<OpenRow>();
@@ -130,32 +131,36 @@ export function App() {
   const changeCount = countChanges(pending);
   const dirty = changeCount > 0;
 
-  const stateRef = useRef({ dirty, editing, current, tableName: table?.name, schemaTable });
-  stateRef.current = { dirty, editing, current, tableName: table?.name, schemaTable };
+  const firstTable = meta?.tables[0]?.name;
+  const stateRef = useRef({ dirty, editing, current, tableName: table?.name, firstTable, schemaTable });
+  stateRef.current = { dirty, editing, current, tableName: table?.name, firstTable, schemaTable };
 
-  const load = useCallback(async (name?: string) => {
-    // Not trusting the order responses arrive in: a slower, older load must not overwrite a newer one
-    const id = ++generation.current;
-    try {
-      const tables = await fetchTables();
-      const target = tables.tables.find((candidate) => candidate.name === name) ?? tables.tables[0];
-      const rows = target ? await fetchRows(target.name) : undefined;
-      if (id !== generation.current) return;
-      // Not installed under an edit begun while the rows were read: it would land on rows the user never saw
-      if (stateRef.current.dirty || stateRef.current.editing) {
-        setFilesChanged(true);
-        return;
+  const load = useCallback(
+    async (name?: string) => {
+      // Not trusting the order responses arrive in: a slower, older load must not overwrite a newer one
+      const id = ++generation.current;
+      try {
+        const tables = await client.tables();
+        const target = tables.tables.find((candidate) => candidate.name === name) ?? tables.tables[0];
+        const rows = target ? await client.rows(target.name) : undefined;
+        if (id !== generation.current) return;
+        // Not installed under an edit begun while the rows were read: it would land on rows the user never saw
+        if (stateRef.current.dirty || stateRef.current.editing) {
+          setFilesChanged(true);
+          return;
+        }
+        setMeta(tables);
+        setData(rows);
+        // Not kept across a load: a selected key may now name a row the user never saw
+        setSelected(new Set());
+        setFilesChanged(false);
+      } catch (error) {
+        if (id !== generation.current) return;
+        setNotice({ kind: 'error', title: toWriteError(error).message });
       }
-      setMeta(tables);
-      setData(rows);
-      // Not kept across a load: a selected key may now name a row the user never saw
-      setSelected(new Set());
-      setFilesChanged(false);
-    } catch (error) {
-      if (id !== generation.current) return;
-      setNotice({ kind: 'error', title: toWriteError(error).message });
-    }
-  }, []);
+    },
+    [client],
+  );
 
   useEffect(() => {
     void load(current);
@@ -169,45 +174,31 @@ export function App() {
   const selectRef = useRef<(name: string, fromHistory?: boolean) => boolean>(() => false);
   const closeOnArrival = useRef(false);
   useEffect(() => {
-    const onHash = () => {
-      const { table: shown, schema } = parseHash(location.hash);
+    const onPlace = () => {
+      const { table: shown, schema, trail } = navigation.read();
       if (closeOnArrival.current && schema !== null) {
         closeOnArrival.current = false;
-        history.replaceState(null, '', formatHash(shown));
+        navigation.replace({ table: shown, schema: null });
         setSchemaTable(null);
         setSchemaTrail([]);
         return;
       }
-      setSchemaTrail(schema === null ? [] : schemaTrailOf(history.state));
+      setSchemaTrail(schema === null ? [] : trail);
       setSchemaTable(schema);
-      if (!selectRef.current(shown, true)) {
-        history.replaceState(null, '', formatHash(stateRef.current.tableName ?? '', schema));
+      // An empty place is the first table, which the grid shows without the place naming it
+      if (!selectRef.current(shown || (stateRef.current.firstTable ?? ''), true)) {
+        navigation.replace({ table: stateRef.current.tableName ?? '', schema });
       }
     };
-    // Also popstate: going back across entries with one address, as a circular foreign key leaves, fires only that
-    window.addEventListener('hashchange', onHash);
-    window.addEventListener('popstate', onHash);
-    return () => {
-      window.removeEventListener('hashchange', onHash);
-      window.removeEventListener('popstate', onHash);
-    };
-  }, []);
+    return navigation.subscribe(onPlace);
+  }, [navigation]);
 
   useEffect(() => {
-    const events = new EventSource(eventsUrl());
-    let connectedBefore = false;
-    const refresh = () => {
+    return client.onChange(() => {
       if (stateRef.current.dirty || stateRef.current.editing) setFilesChanged(true);
       else void load(stateRef.current.current);
-    };
-    // Not only on 'changed': a change made while the stream was down sent no event
-    events.addEventListener('open', () => {
-      if (connectedBefore) refresh();
-      connectedBefore = true;
     });
-    events.addEventListener('changed', refresh);
-    return () => events.close();
-  }, [load]);
+  }, [client, load]);
 
   /** Whether the table is now the one shown */
   const selectTable = (name: string, fromHistory = false): boolean => {
@@ -228,7 +219,7 @@ export function App() {
     setNotice(undefined);
     // Not rewritten for history: its entry already holds the address, and the schema open on it
     if (!fromHistory) {
-      location.hash = formatHash(name);
+      navigation.push({ table: name, schema: null }, { trail: [], inApp: false });
       setSchemaTable(null);
       setSchemaTrail([]);
     }
@@ -251,7 +242,7 @@ export function App() {
     setEditing(undefined);
     setSaving(true);
     try {
-      const { stillFailing = [] } = await saveChanges(table.name, { ...toBatch(pending), revision: data?.revision });
+      const { stillFailing = [] } = await client.save(table.name, { ...toBatch(pending), revision: data?.revision });
       setPending(emptyPending());
       setSelected(new Set());
       setNotice(
@@ -561,11 +552,17 @@ export function App() {
                 </Button>
               </Tooltip>
             )}
-            <h1 className="min-w-0 truncate text-sm font-semibold">{table?.name ?? 'No tables'}</h1>
-            {table && (
-              <Badge variant="outline">
-                {rows.length} of {table.rowCount} rows
-              </Badge>
+            {renderTitle ? (
+              renderTitle(table && { name: table.name, rowCount: table.rowCount, shown: rows.length })
+            ) : (
+              <>
+                <h1 className="min-w-0 truncate text-sm font-semibold">{table?.name ?? 'No tables'}</h1>
+                {table && (
+                  <Badge variant="outline">
+                    {rows.length} of {table.rowCount} rows
+                  </Badge>
+                )}
+              </>
             )}
             <div className="relative order-last w-full sm:order-none sm:ml-4 sm:w-64">
               <Search className="absolute top-2 left-2.5 size-4 text-muted-foreground" />
@@ -585,7 +582,7 @@ export function App() {
                   variant="outline"
                   aria-label="Schema"
                   onClick={() => {
-                    history.pushState({ schemaTrail: [], schemaInApp: true }, '', formatHash(table.name, table.name));
+                    navigation.push({ table: table.name, schema: table.name }, { trail: [], inApp: true });
                     setSchemaTable(table.name);
                     setSchemaTrail([]);
                   }}
@@ -631,7 +628,7 @@ export function App() {
                   </Button>
                 </span>
               </Tooltip>
-              <ThemeToggle />
+              {!hide?.themeToggle && <ThemeToggle />}
               <Tooltip content={formShown ? 'Hide the row form' : 'Show the row form'}>
                 <Button
                   size="icon"
@@ -644,6 +641,7 @@ export function App() {
                   {formShown ? <PanelRightClose className="size-4" /> : <PanelRightOpen className="size-4" />}
                 </Button>
               </Tooltip>
+              {headerEnd}
             </div>
           </header>
           {table && (
@@ -667,31 +665,28 @@ export function App() {
               backTo={schemaTrail.at(-1)}
               onOpenSchema={(name) => {
                 const trail = [...schemaTrail, schemaDialog.name];
-                history.pushState(
-                  { schemaTrail: trail, schemaInApp: schemaOpenedInApp(history.state) },
-                  '',
-                  formatHash(table?.name ?? '', name),
-                );
+                navigation.push({ table: table?.name ?? '', schema: name }, { trail, inApp: navigation.read().inApp });
                 setSchemaTable(name);
                 setSchemaTrail(trail);
               }}
               hrefOf={(name) =>
                 name !== schemaDialog.name && meta?.tables.find((candidate) => candidate.name === name)?.schemaFile
-                  ? formatHash(table?.name ?? '', name)
+                  ? (navigation.hrefOf({ table: table?.name ?? '', schema: name }) ?? '#')
                   : undefined
               }
+              onBack={() => navigation.back(1)}
               onClose={() => {
-                const inApp = schemaOpenedInApp(history.state);
+                const inApp = navigation.read().inApp;
                 const steps = schemaTrail.length + (inApp ? 1 : 0);
                 if (steps > 0) {
                   // Back to the entry before the schema, which the hashchange then shows without it. An address
                   // typed in has none: its own entry is the first, so going back from it could leave the page, and
                   // the schema it names is closed once there instead
                   closeOnArrival.current = !inApp;
-                  history.go(-steps);
+                  navigation.back(steps);
                   return;
                 }
-                history.replaceState(null, '', formatHash(table?.name ?? ''));
+                navigation.replace({ table: table?.name ?? '', schema: null });
                 setSchemaTable(null);
                 setSchemaTrail([]);
               }}
@@ -1401,21 +1396,11 @@ function writeFormShown(shown: boolean): void {
 
 /** Switches the colors from those of the system to light, to dark, and back */
 function ThemeToggle() {
-  const [theme, setTheme] = useState(readTheme);
+  const { theme, cycleTheme } = useScope();
   const label = `Theme: ${theme === 'system' ? 'as the system' : theme}`;
   return (
     <Tooltip content={label}>
-      <Button
-        size="icon"
-        variant="ghost"
-        className="size-7"
-        aria-label={label}
-        onClick={() => {
-          const next = nextTheme(theme);
-          applyTheme(next);
-          setTheme(next);
-        }}
-      >
+      <Button size="icon" variant="ghost" className="size-7" aria-label={label} onClick={cycleTheme}>
         {theme === 'light' ? (
           <Sun className="size-4" />
         ) : theme === 'dark' ? (

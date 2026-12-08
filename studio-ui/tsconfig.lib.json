@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": "../studio/ui-lib/types",
+    "rootDir": "src",
+    "paths": { "@/*": ["./src/*"], "@lines-db/studio/client": ["../studio/dist/client.d.mts"] }
+  },
+  "include": ["src/Studio.tsx"]
+}
