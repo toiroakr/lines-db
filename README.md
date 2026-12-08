@@ -91,6 +91,15 @@ pnpm --filter @toiroakr/lines-db-e2e e2e:report:html
 
 The HTML report is written to `e2e/.e2e/report.html`. Screenshots and traces are in `e2e/.e2e/artifacts/`.
 
+### Property tests
+
+`pnpm test` includes fast-check properties for JSONL file round-trips, append
+ordering, and physical line diagnostics. File operations run 100 generated cases
+per property; pure line splitting runs 300. Run them alone with
+`pnpm --filter lines-db exec vitest run src/jsonl.property.test.ts`.
+On failure, add the reported `seed` and `path` to the property's `fc.assert`
+options to replay the minimized counterexample.
+
 ### Releases
 
 Add a changeset with `pnpm changeset` for changes to published packages. [Changesets](https://github.com/changesets/changesets) tracks the versions of `lines-db` and `@lines-db/studio`. CI creates a release PR; merging it publishes the packages to npm.
