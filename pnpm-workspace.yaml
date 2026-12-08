@@ -25,7 +25,7 @@ minimumReleaseAgeExclude:
 enableGlobalVirtualStore: true
 
 overrides:
-  serialize-javascript: '>=7.1.4'
+  serialize-javascript: '>=7.1.5'
 
 lockfile:
   format: v13
