@@ -107,3 +107,5 @@ Add a changeset with `pnpm changeset` for changes to published packages. [Change
 ## License
 
 [MIT](./LICENSE)
+
+Additional generated properties cover transaction commits and rollbacks against a row model, JSONL persistence and reload, idempotent field filling, and SQL statement boundaries. They run as part of the normal test suite.
