@@ -184,7 +184,8 @@ export function App({ renderTitle, headerEnd, hide }: HeaderSlots = {}) {
       }
       setSchemaTrail(schema === null ? [] : trail);
       setSchemaTable(schema);
-      if (!selectRef.current(shown, true)) {
+      // An empty place is the first table, which the grid shows without naming
+      if (!selectRef.current(shown || (stateRef.current.tableName ?? ''), true)) {
         navigation.replace({ table: stateRef.current.tableName ?? '', schema });
       }
     };

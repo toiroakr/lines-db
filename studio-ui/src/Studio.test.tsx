@@ -136,3 +136,20 @@ describe('inside a page of a host', () => {
     pushes.mockRestore();
   });
 });
+
+describe('closing a schema', () => {
+  it('shows the rows of the first table again, which the place did not name', async () => {
+    const withSchema = clientOf({
+      tables: async () => ({ dataDir: '/data', tables: [{ ...users, schemaFile: 'users.schema.ts' }], problems: [] }),
+    });
+    render(<Studio client={withSchema} />);
+    await screen.findAllByText('Alice');
+    await userEvent.click(await screen.findByRole('button', { name: 'Schema' }));
+    await screen.findByRole('dialog');
+
+    await userEvent.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.getAllByText('Alice').length).toBeGreaterThan(0));
+  });
+});

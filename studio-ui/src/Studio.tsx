@@ -15,6 +15,7 @@ export type StudioProps = HeaderSlots & {
   /**
    * Where the studio keeps the table and schema it shows. It keeps them to itself unless given one, so that it leaves
    * the page's address bar and history alone; the page the handler serves passes `hashNavigation` to use them
+   * Pass the same one on every render, as with `client`: a different one resets the studio, dropping unsaved edits.
    */
   navigation?: Navigation;
 };

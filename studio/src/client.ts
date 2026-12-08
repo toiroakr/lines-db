@@ -269,7 +269,7 @@ interface StorageLike {
  */
 export function adoptPage(
   page: PageLike = (globalThis as unknown as { document: PageLike }).document,
-  storage: StorageLike | undefined = (globalThis as { sessionStorage?: StorageLike }).sessionStorage,
+  storage?: StorageLike,
 ): { token: string; headers: Record<string, string> } {
   const take = (name: string) => {
     const meta = page.querySelector(`meta[name="${name}"]`);
@@ -280,8 +280,10 @@ export function adoptPage(
   const served = take('studio-token');
   let token = served ?? '';
   try {
-    if (served !== undefined) storage?.setItem(TOKEN_KEY, served);
-    else token = storage?.getItem(TOKEN_KEY) ?? '';
+    // Read here, not as a default of the argument: a browser may refuse the access itself
+    const store = storage ?? (globalThis as { sessionStorage?: StorageLike }).sessionStorage;
+    if (served !== undefined) store?.setItem(TOKEN_KEY, served);
+    else token = store?.getItem(TOKEN_KEY) ?? '';
   } catch {
     // Not kept for a reload, which then needs the page to come with a token
   }

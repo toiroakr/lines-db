@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { adoptPage, createStudioClient, toWriteError } from './client.js';
 
 interface Call {
@@ -222,6 +222,15 @@ describe('adoptPage', () => {
     adoptPage(pageWith({ 'studio-token': 'first' }).document, storage);
 
     expect(adoptPage(pageWith({}).document, storage).token).toBe('first');
+  });
+
+  it('keeps the served token when the browser refuses the access to its storage', () => {
+    const refusing = vi.spyOn(globalThis, 'sessionStorage', 'get').mockImplementation(() => {
+      throw new DOMException('denied', 'SecurityError');
+    });
+
+    expect(adoptPage(pageWith({ 'studio-token': 'served' }).document).token).toBe('served');
+    refusing.mockRestore();
   });
 
   it('works with no headers and no storage', () => {
