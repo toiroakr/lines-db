@@ -269,8 +269,8 @@ snapshots:
 					"version": "6.0.3",
 				},
 				"valibot": {
-					"specifier": "^1.5.0",
-					"version": "1.5.0",
+					"specifier": "^1.6.0",
+					"version": "1.6.0",
 				},
 				"zod": {
 					"specifier": "^4.6.7",
@@ -359,8 +359,8 @@ snapshots:
 					"version": "6.0.3",
 				},
 				"valibot": {
-					"specifier": "^1.5.0",
-					"version": "1.5.0",
+					"specifier": "^1.6.0",
+					"version": "1.6.0",
 				},
 				"vitest": {
 					"specifier": "^5.1.2",
@@ -401,8 +401,8 @@ snapshots:
 					"version": "6.0.3",
 				},
 				"valibot": {
-					"specifier": "^1.5.0",
-					"version": "1.5.0",
+					"specifier": "^1.6.0",
+					"version": "1.6.0",
 				},
 				"vitest": {
 					"specifier": "^5.1.2",
@@ -555,8 +555,8 @@ snapshots:
 					"version": "6.0.3",
 				},
 				"valibot": {
-					"specifier": "^1.5.0",
-					"version": "1.5.0",
+					"specifier": "^1.6.0",
+					"version": "1.6.0",
 				},
 				"vitest": {
 					"specifier": "^5.1.2",
@@ -6898,8 +6898,8 @@ snapshots:
 			},
 		},
 
-		"valibot@1.5.0": {
-			"integrity": "sha512-nil6AkP2TChWL43Z5uJ6GTxX01CUA+g8LWUM+N/rB9NBbkUMaUsi9PUNzlUPgoKASgmx9f7eGOYpJ04/fSa6FQ==",
+		"valibot@1.6.0": {
+			"integrity": "sha512-r8Cpu38zehdfONp8KbtWDDAFR3S3sklmSm0hAn61yC5WUKJvMr4LTds+c3kQqkjw4bKliHlo29doqZk0mbiTXQ==",
 			"peerDependencies": {
 				"typescript": {
 					"specifier": ">=5",
