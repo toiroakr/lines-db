@@ -131,8 +131,9 @@ export function App({ renderTitle, headerEnd, hide }: HeaderSlots = {}) {
   const changeCount = countChanges(pending);
   const dirty = changeCount > 0;
 
-  const stateRef = useRef({ dirty, editing, current, tableName: table?.name, schemaTable });
-  stateRef.current = { dirty, editing, current, tableName: table?.name, schemaTable };
+  const firstTable = meta?.tables[0]?.name;
+  const stateRef = useRef({ dirty, editing, current, tableName: table?.name, firstTable, schemaTable });
+  stateRef.current = { dirty, editing, current, tableName: table?.name, firstTable, schemaTable };
 
   const load = useCallback(
     async (name?: string) => {
@@ -184,8 +185,8 @@ export function App({ renderTitle, headerEnd, hide }: HeaderSlots = {}) {
       }
       setSchemaTrail(schema === null ? [] : trail);
       setSchemaTable(schema);
-      // An empty place is the first table, which the grid shows without naming
-      if (!selectRef.current(shown || (stateRef.current.tableName ?? ''), true)) {
+      // An empty place is the first table, which the grid shows without the place naming it
+      if (!selectRef.current(shown || (stateRef.current.firstTable ?? ''), true)) {
         navigation.replace({ table: stateRef.current.tableName ?? '', schema });
       }
     };
