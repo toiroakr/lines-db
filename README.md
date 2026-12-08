@@ -100,6 +100,8 @@ per property; pure line splitting runs 300. Run them alone with
 On failure, add the reported `seed` and `path` to the property's `fc.assert`
 options to replay the minimized counterexample.
 
+Additional generated properties cover transaction commits and rollbacks against a row model, JSONL persistence and reload, idempotent field filling, and SQL statement boundaries. They run as part of the normal test suite.
+
 ### Releases
 
 Add a changeset with `pnpm changeset` for changes to published packages. [Changesets](https://github.com/changesets/changesets) tracks the versions of `lines-db` and `@lines-db/studio`. CI creates a release PR; merging it publishes the packages to npm.
@@ -107,5 +109,3 @@ Add a changeset with `pnpm changeset` for changes to published packages. [Change
 ## License
 
 [MIT](./LICENSE)
-
-Additional generated properties cover transaction commits and rollbacks against a row model, JSONL persistence and reload, idempotent field filling, and SQL statement boundaries. They run as part of the normal test suite.
