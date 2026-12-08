@@ -14,7 +14,7 @@
       "default": "./dist/client.mjs"
     },
     "./ui": {
-      "types": "./ui-lib/types/entry.d.ts",
+      "types": "./ui-lib/types/Studio.d.ts",
       "default": "./ui-lib/index.js"
     },
     "./ui/style.css": "./ui-lib/index.css"

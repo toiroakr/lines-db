@@ -136,10 +136,11 @@ const client = createStudioClient({ token, headers, baseUrl: '/seed/' });
 />;
 ```
 
-- `baseUrl` is where the handler is mounted, ending with a slash. It defaults to the address the page was served from.
+- `baseUrl` is where the handler is mounted (`/seed` and `/seed/` are the same). It defaults to the address the page was served from.
+- Create the client once and pass the same one on every render. A different client resets the studio: unsaved edits are dropped and the tables are loaded again.
 - `renderTitle` replaces the table name and row count at the start of the header. It is told the open table's `name`, `rowCount` and how many rows are `shown`, or nothing when there are no tables.
 - `headerEnd` is shown after the studio's own controls at the end of the header. `hide.themeToggle` removes the theme button, for a host that decides the theme.
-- Colors are CSS variables (`--background`, `--foreground`, `--card`, `--primary`, `--border` and the like, the names AppShell uses). The defaults sit under `:where(:root)`, so any rule of yours beats them whatever the order. A `dark` or `light` class on `<html>`, or `data-theme="dark"` or `"light"`, picks the colors; with none, the studio follows the system.
+- Colors are CSS variables (`--background`, `--foreground`, `--card`, `--primary`, `--border` and the like, the names the Tailor Platform's AppShell uses; the full list is in `studio-ui/src/studio.css`). The defaults sit under `:where(:root)`, so any rule of yours beats them whatever the order. A `dark` or `light` class on `<html>`, or `data-theme="dark"` or `"light"`, picks the colors; with none, the studio follows the system.
 - The style sheet holds Tailwind's base styles and the studio's utilities, and leaves `html`, `body` and the page size to you. Give the component a parent with a height.
 - `react` and `react-dom` are peer dependencies of `@lines-db/studio/ui`, and the component uses the `@lines-db/studio/client` your page has.
 - `createStudioClient` has `tables`, `schema`, `rows`, `save`, `check` and `onChange`, with the response types exported next to it. It reads the token again on every request when given a function, and sends `headers` with each one.

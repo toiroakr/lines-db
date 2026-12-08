@@ -27,6 +27,12 @@ describe('studio client', () => {
     expect(calls[0].init.headers).toEqual({ Authorization: 'Bearer secret' });
   });
 
+  it('adds the slash a mount path lacks, so the request does not land on `/seedapi/tables`', async () => {
+    const { calls, fetch } = answering({});
+    await createStudioClient({ token: 't', baseUrl: '/seed', fetch }).tables();
+    expect(calls[0].url).toBe('/seed/api/tables');
+  });
+
   it('reads the token again on every request, as a host may renew it', async () => {
     const { calls, fetch } = answering({});
     let token = 'first';

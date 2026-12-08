@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { StudioClient, TableInfo } from '@lines-db/studio/client';
 import { Studio } from './Studio';
 
@@ -88,5 +89,24 @@ describe('Studio', () => {
 
       expect(screen.queryByRole('button', { name: /^Theme:/ })).toBeNull();
     });
+  });
+});
+
+describe('replacing the client', () => {
+  it('drops an unsaved edit instead of saving it to the new client', async () => {
+    const saveOfFirst = vi.fn(async () => ({}));
+    const saveOfSecond = vi.fn(async () => ({}));
+    const { rerender } = render(<Studio client={clientOf({ save: saveOfFirst })} />);
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Edit name' }))[0]);
+    await userEvent.clear(screen.getByRole('textbox', { name: 'name' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'name' }), 'edited{Enter}');
+    expect(screen.getByRole('button', { name: 'Save 1 change' })).toBeTruthy();
+
+    rerender(<Studio client={clientOf({ save: saveOfSecond })} />);
+
+    await waitFor(() => expect(screen.getAllByText('Alice').length).toBeGreaterThan(0));
+    expect(screen.queryByRole('button', { name: 'Save 1 change' })).toBeNull();
+    expect(saveOfFirst).not.toHaveBeenCalled();
+    expect(saveOfSecond).not.toHaveBeenCalled();
   });
 });

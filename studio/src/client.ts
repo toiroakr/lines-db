@@ -160,7 +160,7 @@ interface EventSourceLike {
 export interface StudioClientOptions {
   /** The token the studio gave the page, or a function that returns it, read again on every request */
   token: string | (() => string);
-  /** Where the studio is, ending with a slash. Defaults to the address the page was served from */
+  /** Where the studio is. A missing trailing slash is added. Defaults to the address the page was served from */
   baseUrl?: string;
   /** Headers a host in front of the studio checks, sent with every request */
   headers?: Record<string, string>;
@@ -202,7 +202,7 @@ async function readJson<T>(response: Response): Promise<T> {
 }
 
 export function createStudioClient(options: StudioClientOptions): StudioClient {
-  const base = options.baseUrl ?? './';
+  const base = (options.baseUrl ?? './').replace(/\/?$/, '/');
   const token = () => (typeof options.token === 'function' ? options.token() : options.token);
   const send = options.fetch ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
   const authorized = (init: RequestInit = {}): RequestInit => ({
