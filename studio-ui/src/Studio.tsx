@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import type { StudioClient } from '@lines-db/studio/client';
 import { App, type HeaderSlots } from './App.js';
 import { StudioClientProvider } from '@/lib/client';
+import { createMemoryNavigation, NavigationProvider, type Navigation } from './lib/navigation.js';
+import { StudioScope } from '@/lib/scope';
 
 export type StudioProps = HeaderSlots & {
   /**
@@ -9,6 +12,11 @@ export type StudioProps = HeaderSlots & {
    * resets the studio, dropping unsaved edits and loading the tables again.
    */
   client: StudioClient;
+  /**
+   * Where the studio keeps the table and schema it shows. It keeps them to itself unless given one, so that it leaves
+   * the page's address bar and history alone; the page the handler serves passes `hashNavigation` to use them
+   */
+  navigation?: Navigation;
 };
 
 const ids = new WeakMap<StudioClient, number>();
@@ -19,10 +27,17 @@ const idOf = (client: StudioClient) => {
   return id;
 };
 
-export function Studio({ client, ...slots }: StudioProps) {
+export function Studio({ client, navigation, ...slots }: StudioProps) {
+  const [own] = useState(() => createMemoryNavigation());
   return (
     <StudioClientProvider key={idOf(client)} client={client}>
-      <App {...slots} />
+      <NavigationProvider navigation={navigation ?? own}>
+        <StudioScope>
+          <App {...slots} />
+        </StudioScope>
+      </NavigationProvider>
     </StudioClientProvider>
   );
 }
+
+export { hashNavigation, type Navigation, type Place, type PlaceState } from './lib/navigation.js';

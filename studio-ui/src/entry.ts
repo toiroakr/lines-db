@@ -1,3 +1,3 @@
 import './studio.css';
 
-export { Studio, type StudioProps } from './Studio.js';
+export { Studio, hashNavigation, type StudioProps, type Navigation, type Place, type PlaceState } from './Studio.js';

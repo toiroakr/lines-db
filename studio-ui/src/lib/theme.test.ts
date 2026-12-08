@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { applyTheme, nextTheme, readTheme } from './theme';
+import { nextTheme, readTheme, rememberTheme } from './theme';
 
 describe('theme', () => {
   beforeEach(() => {
@@ -15,18 +15,22 @@ describe('theme', () => {
     expect([nextTheme('system'), nextTheme('light'), nextTheme('dark')]).toEqual(['light', 'dark', 'system']);
   });
 
-  it('marks the page with a theme chosen, and keeps it for the next visit', () => {
-    applyTheme('dark');
+  it('keeps a theme chosen for the next visit', () => {
+    rememberTheme('dark');
 
-    expect(document.documentElement.dataset.theme).toBe('dark');
     expect(readTheme()).toBe('dark');
   });
 
-  it('leaves the page unmarked when following the system again', () => {
-    applyTheme('dark');
-    applyTheme('system');
+  it('forgets the choice when following the system again', () => {
+    rememberTheme('dark');
+    rememberTheme('system');
+
+    expect(readTheme()).toBe('system');
+  });
+
+  it('leaves the page it is in unmarked', () => {
+    rememberTheme('dark');
 
     expect(document.documentElement.dataset.theme).toBeUndefined();
-    expect(readTheme()).toBe('system');
   });
 });

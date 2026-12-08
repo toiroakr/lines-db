@@ -54,6 +54,7 @@ export function SchemaDialog({
   backTo,
   hrefOf,
   onOpenSchema,
+  onBack,
   onClose,
 }: {
   table: string;
@@ -64,6 +65,8 @@ export function SchemaDialog({
   hrefOf: (table: string) => string | undefined;
   /** Opens the schema of another table as a new history entry, which the back button returns from */
   onOpenSchema: (table: string) => void;
+  /** Goes back to the schema open before this one */
+  onBack: () => void;
   onClose: () => void;
 }) {
   const client = useStudioClient();
@@ -94,7 +97,7 @@ export function SchemaDialog({
               className="-ml-2 size-7"
               aria-label={`Back to the schema of ${backTo}`}
               title={`Back to the schema of ${backTo}`}
-              onClick={() => history.back()}
+              onClick={onBack}
             >
               <ArrowLeft />
             </Button>

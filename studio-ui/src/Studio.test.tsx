@@ -110,3 +110,29 @@ describe('replacing the client', () => {
     expect(saveOfSecond).not.toHaveBeenCalled();
   });
 });
+
+describe('inside a page of a host', () => {
+  it('marks only its own element with the theme chosen', async () => {
+    render(<Studio client={clientOf()} />);
+    await userEvent.click((await screen.findAllByRole('button', { name: /^Theme:/ }))[0]);
+
+    expect(document.querySelector('.lines-db-studio')?.getAttribute('data-theme')).toBe('light');
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+  });
+
+  it('leaves the address bar and the page element of the host alone', async () => {
+    location.hash = '#host-route';
+    const pushes = vi.spyOn(history, 'pushState');
+    const withSchema = clientOf({
+      tables: async () => ({ dataDir: '/data', tables: [{ ...users, schemaFile: 'users.schema.ts' }], problems: [] }),
+    });
+    render(<Studio client={withSchema} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Schema' }));
+    await screen.findByRole('dialog');
+
+    expect(location.hash).toBe('#host-route');
+    expect(pushes).not.toHaveBeenCalled();
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+    pushes.mockRestore();
+  });
+});
