@@ -1,5 +1,13 @@
 # @lines-db/studio
 
+## 0.16.10
+
+### Patch Changes
+
+- 972c7eb: Add `@lines-db/studio/client`, a typed client for the studio's API, and `@lines-db/studio/ui`, the studio page as a React component. A host can put the studio in its own page, replace the title of the header, add controls to it, hide the theme button, and set the colors with CSS variables.
+- Updated dependencies [6197de4]
+  - lines-db@0.19.5
+
 ## 0.16.9
 
 ### Patch Changes
