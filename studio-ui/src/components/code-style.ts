@@ -19,7 +19,7 @@ export const highlight = HighlightStyle.define([
 
 export const theme = EditorView.theme({
   '&': { fontSize: '13px', backgroundColor: 'transparent', color: 'var(--foreground)', height: '100%' },
-  '.cm-content': { fontFamily: 'var(--font-mono)', caretColor: 'var(--foreground)' },
+  '.cm-content': { fontFamily: 'var(--studio-font-mono)', caretColor: 'var(--foreground)' },
   '.cm-cursor, .cm-dropCursor': { borderLeft: '2px solid var(--foreground)' },
   '.cm-lintRange-error': {
     backgroundImage: 'none',

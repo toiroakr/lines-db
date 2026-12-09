@@ -37,7 +37,7 @@ export function StudioNotifications({
             variant={notice.kind === 'error' ? 'destructive' : notice.kind === 'warning' ? 'warning' : 'default'}
           >
             {renderNotice ? (
-              renderNotice(notice, dismiss)
+              <div className="col-span-full min-w-0">{renderNotice(notice, dismiss)}</div>
             ) : (
               <>
                 <Icon />

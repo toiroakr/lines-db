@@ -238,7 +238,10 @@ export function StudioDataGrid({ className, style, text, renderEmpty }: StudioDa
           })}
           {rows.length === 0 && state.changes.inserts.length === 0 && (
             <tr>
-              <td colSpan={state.columns.length + 1} className="px-4 py-12 text-center text-sm text-muted-foreground">
+              <td
+                colSpan={state.columns.length + (selectable || byIndex ? 1 : 0)}
+                className="px-4 py-12 text-center text-sm text-muted-foreground"
+              >
                 {text?.noRows ?? 'No rows'}
               </td>
             </tr>

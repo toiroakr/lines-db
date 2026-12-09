@@ -6,6 +6,8 @@ Studio is a browser editor for [lines-db](https://github.com/toiroakr/lines-db).
 
 ## Start Studio
 
+Studio uses CSS [`@scope`](https://caniuse.com/css-cascade-scope) in both the CLI and embedded layouts. Use Chrome or Edge 118+, Safari 17.4+, or Firefox 146+ for Studio's base styles and layout utilities to apply.
+
 Requires Node.js 22.18.0 or later. Install both packages in the project.
 
 ```bash

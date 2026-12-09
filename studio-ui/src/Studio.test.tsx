@@ -18,12 +18,14 @@ import {
   StudioRowForm,
   StudioSaveBar,
   StudioDataGrid,
+  StudioNotifications,
   useStudioActions,
   useStudioState,
   useStudioCell,
   useStudioNewRecord,
   type StudioProviderProps,
 } from './entry';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from './components/ui/dialog';
 
 function DefaultStudio(props: Omit<StudioProviderProps, 'children'>) {
   return (
@@ -63,9 +65,50 @@ const clientOf = (overrides: Partial<StudioClient> = {}): StudioClient => ({
   ...overrides,
 });
 
+const readOnlyUsers = {
+  ...users,
+  primaryKey: null,
+  columns: [
+    { name: 'id', type: 'INTEGER' },
+    { name: 'name', type: 'TEXT' },
+  ],
+  readOnlyReason: 'No primary key',
+};
+
 afterEach(cleanup);
 
 describe('Studio', () => {
+  it('names the default table navigation', async () => {
+    render(<DefaultStudio client={clientOf()} />);
+    await screen.findByText('Alice');
+
+    expect(screen.getByRole('navigation').getAttribute('aria-label')).toBe('Tables');
+  });
+
+  it('names the read-only marker in the table list', async () => {
+    render(
+      <DefaultStudio
+        client={clientOf({ tables: async () => ({ dataDir: '/data', tables: [readOnlyUsers], problems: [] }) })}
+      />,
+    );
+    const tableList = screen.getByRole('navigation');
+    expect(await within(tableList).findByRole('img', { name: 'Read-only' })).toBeTruthy();
+  });
+
+  it('spans only the displayed columns in an empty read-only table', async () => {
+    render(
+      <DefaultStudio
+        client={clientOf({
+          tables: async () => ({ dataDir: '/data', tables: [{ ...readOnlyUsers, rowCount: 0 }], problems: [] }),
+          rows: async () => ({ rows: [], defaulted: [] }),
+        })}
+      />,
+    );
+    const table = await screen.findByRole('table');
+    expect(within(table).getAllByRole('columnheader')).toHaveLength(2);
+    expect(within(table).getByRole('cell', { name: 'No rows' })).toHaveProperty('colSpan', 2);
+  });
+
   it('shows the tables of the client it is given, not those of the server that served the page', async () => {
     const tables = vi.fn(clientOf().tables);
     render(<DefaultStudio client={clientOf({ tables })} />);
@@ -114,6 +157,20 @@ describe('replacing the client', () => {
 });
 
 describe('inside a page of a host', () => {
+  it('opens a dialog without a Studio portal container', () => {
+    render(
+      <Dialog defaultOpen>
+        <DialogContent>
+          <DialogTitle>Standalone dialog</DialogTitle>
+          <DialogDescription>Dialog content</DialogDescription>
+        </DialogContent>
+      </Dialog>,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Standalone dialog' });
+    expect(within(dialog).getByRole('button', { name: 'Close' })).toBeTruthy();
+  });
+
   it('marks only its own element with the theme chosen', async () => {
     render(<DefaultStudio client={clientOf()} />);
     await userEvent.click((await screen.findAllByRole('button', { name: /^Theme:/ }))[0]);
@@ -157,6 +214,32 @@ describe('closing a schema', () => {
 });
 
 describe('composing public Studio parts', () => {
+  it('renders a custom delete label once alongside the selected count', async () => {
+    render(
+      <StudioProvider client={clientOf()}>
+        <StudioDataGrid />
+        <StudioDeleteSelectedButton text={{ label: 'Remove' }} />
+      </StudioProvider>,
+    );
+    await userEvent.click((await screen.findAllByRole('checkbox', { name: 'Select row' }))[0]);
+
+    expect(screen.getByRole('button', { name: 'Remove 1' }).textContent?.trim()).toBe('Remove 1');
+  });
+
+  it('lets custom notice content span the alert columns', async () => {
+    render(
+      <StudioProvider
+        client={clientOf({ tables: async () => ({ dataDir: '/data', tables: [readOnlyUsers], problems: [] }) })}
+      >
+        <StudioNotifications renderNotice={() => <p>Custom notice</p>} />
+      </StudioProvider>,
+    );
+    const alert = await screen.findByRole('alert');
+    const notice = within(alert).getByText('Custom notice');
+
+    expect(notice.closest('.col-span-full')?.parentElement).toBe(alert);
+  });
+
   function HostActions() {
     const { save, discard } = useStudioActions();
     return (

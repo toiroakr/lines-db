@@ -116,8 +116,19 @@ for (const name of ['Studio', 'StudioProps']) {
 console.log('Verified Studio UI JavaScript and declaration exports');
 
 const dom = new JSDOM(`
+  <style>
+    @layer theme {
+      :root { --font-sans: Georgia, serif; --font-mono: Courier, monospace; }
+    }
+    @layer utilities {
+      .font-sans { font-family: var(--font-sans); }
+      .font-mono { font-family: var(--font-mono); }
+    }
+  </style>
   <article id="outside"><h1>Host heading</h1><button>Host button</button><div class="hidden">Host content</div></article>
   <article class="lines-db-studio" id="inside"><h1>Studio heading</h1><button>Studio button</button><div class="hidden">Studio content</div></article>
+  <p class="font-sans">Host sans</p><p class="font-mono">Host mono</p>
+  <div class="lines-db-studio"><p class="font-sans">Studio sans</p><p class="font-mono">Studio mono</p></div>
 `);
 const { document, getComputedStyle } = dom.window;
 const stylesOf = (scope) => {
@@ -131,6 +142,11 @@ const stylesheet = document.createElement('style');
 stylesheet.textContent = readFileSync(new URL(import.meta.resolve('@lines-db/studio/ui/style.css')), 'utf8');
 document.head.append(stylesheet);
 assert.deepEqual(stylesOf('#outside'), outside);
+const fontOf = (selector) => getComputedStyle(document.querySelector(selector)).fontFamily;
+assert.equal(fontOf('body > .font-sans'), 'Georgia, serif');
+assert.equal(fontOf('body > .font-mono'), 'Courier, monospace');
+assert.match(fontOf('.lines-db-studio > .font-sans'), /^ui-sans-serif/);
+assert.match(fontOf('.lines-db-studio > .font-mono'), /^ui-monospace/);
 assert.equal(stylesOf('#inside')[0], '400');
 assert.equal(stylesOf('#inside')[2], 'solid');
 assert.equal(stylesOf('#inside')[4], 'none');

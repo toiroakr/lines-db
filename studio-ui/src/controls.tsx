@@ -300,7 +300,7 @@ export function StudioDeleteSelectedButton({
     <Control
       className={cn('text-destructive', className)}
       style={style}
-      text={{ ...text, ariaLabel: text?.ariaLabel ?? `${label} ${count}` }}
+      text={{ ariaLabel: text?.ariaLabel ?? `${label} ${count}`, tooltip: text?.tooltip ?? text?.label }}
       label={`${label} ${count}`}
       size="sm"
       variant="outline"
@@ -313,7 +313,7 @@ export function StudioDeleteSelectedButton({
         format(count)
       ) : (
         <>
-          <span className="hidden sm:inline">{label}</span> {count}
+          <span className={text?.label ? undefined : 'hidden sm:inline'}>{label}</span> {count}
         </>
       )}
     </Control>

@@ -167,6 +167,9 @@
   --color-changed-foreground: var(--changed-foreground);
   --color-added: var(--added);
   --color-removed: var(--removed);
+}
+
+@theme reference inline {
   --font-sans: var(--studio-font-sans);
   --font-mono: var(--studio-font-mono);
 }

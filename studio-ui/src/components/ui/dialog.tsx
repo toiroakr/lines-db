@@ -14,8 +14,8 @@ export function DialogContent({
   closeLabel = 'Close',
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & { closeLabel?: string }) {
-  const { container } = useScope();
-  if (!container) return null;
+  const { container, scoped } = useScope();
+  if (scoped && !container) return null;
   return (
     <DialogPrimitive.Portal container={container}>
       <DialogPrimitive.Overlay

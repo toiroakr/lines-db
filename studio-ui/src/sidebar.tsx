@@ -29,7 +29,7 @@ export function StudioTableList({
       className={cn('flex-1 overflow-y-auto overscroll-none px-2 pb-2', className)}
       style={style}
       data-studio-part="table-list"
-      aria-label={text?.ariaLabel}
+      aria-label={text?.ariaLabel ?? 'Tables'}
     >
       {tables.map((candidate) => (
         <button
@@ -57,7 +57,9 @@ export function StudioTableList({
               />
             </Tooltip>
           )}
-          {candidate.readOnlyReason && <Lock className="size-3 text-muted-foreground" aria-label={text?.readOnly} />}
+          {candidate.readOnlyReason && (
+            <Lock className="size-3 text-muted-foreground" role="img" aria-label={text?.readOnly ?? 'Read-only'} />
+          )}
           <span className="font-mono text-xs text-muted-foreground tabular-nums">{candidate.rowCount}</span>
         </button>
       ))}
