@@ -82,36 +82,50 @@ const types = [
 assert.deepEqual(Object.keys(ui).sort(), [...runtime].sort());
 
 const importer = fileURLToPath(new URL('./package-consumer.ts', import.meta.url));
-const options = {
-  module: ts.ModuleKind.ESNext,
-  moduleResolution: ts.ModuleResolutionKind.Bundler,
-  target: ts.ScriptTarget.ES2022,
-  strict: true,
-  paths: { react: [fileURLToPath(new URL('../node_modules/@types/react/index.d.ts', import.meta.url))] },
-  noEmit: true,
-};
-const resolved = ts.resolveModuleName('@lines-db/studio/ui', importer, options, ts.sys).resolvedModule;
-assert.ok(resolved?.resolvedFileName.endsWith('/ui-lib/types/entry.d.ts'));
-const program = ts.createProgram([resolved.resolvedFileName], options);
-const diagnostics = ts.getPreEmitDiagnostics(program);
-assert.equal(
-  diagnostics.length,
-  0,
-  ts.formatDiagnosticsWithColorAndContext(diagnostics, {
-    getCanonicalFileName: (file) => file,
-    getCurrentDirectory: ts.sys.getCurrentDirectory,
-    getNewLine: () => '\n',
-  }),
-);
+for (const [module, moduleResolution] of [
+  [ts.ModuleKind.ESNext, ts.ModuleResolutionKind.Bundler],
+  [ts.ModuleKind.NodeNext, ts.ModuleResolutionKind.NodeNext],
+]) {
+  const options = {
+    module,
+    moduleResolution,
+    target: ts.ScriptTarget.ES2022,
+    strict: true,
+    skipLibCheck: false,
+    paths: { react: [fileURLToPath(new URL('../node_modules/@types/react/index.d.ts', import.meta.url))] },
+    noEmit: true,
+  };
+  const resolved = ts.resolveModuleName(
+    '@lines-db/studio/ui',
+    importer,
+    options,
+    ts.sys,
+    undefined,
+    undefined,
+    ts.ModuleKind.ESNext,
+  ).resolvedModule;
+  assert.ok(resolved?.resolvedFileName.endsWith('/ui-lib/types/entry.d.ts'));
+  const program = ts.createProgram([resolved.resolvedFileName], options);
+  const diagnostics = ts.getPreEmitDiagnostics(program);
+  assert.equal(
+    diagnostics.length,
+    0,
+    ts.formatDiagnosticsWithColorAndContext(diagnostics, {
+      getCanonicalFileName: (file) => file,
+      getCurrentDirectory: ts.sys.getCurrentDirectory,
+      getNewLine: () => '\n',
+    }),
+  );
 
-const checker = program.getTypeChecker();
-const entry = checker.getSymbolAtLocation(program.getSourceFile(resolved.resolvedFileName));
-const exports = new Map(checker.getExportsOfModule(entry).map((symbol) => [symbol.name, symbol]));
-for (const name of [...runtime, ...types]) {
-  assert.ok(exports.has(name), `Missing declaration export: ${name}`);
-}
-for (const name of ['Studio', 'StudioProps']) {
-  assert.ok(!exports.has(name), `Unexpected declaration export: ${name}`);
+  const checker = program.getTypeChecker();
+  const entry = checker.getSymbolAtLocation(program.getSourceFile(resolved.resolvedFileName));
+  const exports = new Map(checker.getExportsOfModule(entry).map((symbol) => [symbol.name, symbol]));
+  for (const name of [...runtime, ...types]) {
+    assert.ok(exports.has(name), `Missing declaration export: ${name}`);
+  }
+  for (const name of ['Studio', 'StudioProps']) {
+    assert.ok(!exports.has(name), `Unexpected declaration export: ${name}`);
+  }
 }
 console.log('Verified Studio UI JavaScript and declaration exports');
 

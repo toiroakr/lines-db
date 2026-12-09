@@ -1,4 +1,4 @@
-import type { Column, JsonObject, JsonValue } from './types';
+import type { Column, JsonObject, JsonValue } from './types.js';
 import { isBoolean, isNumber } from './values';
 
 /** Which side of a value a table shows: what the file holds, what the schema makes of it, or both */

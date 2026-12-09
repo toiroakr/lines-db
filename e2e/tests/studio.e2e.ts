@@ -742,11 +742,18 @@ test('opens a row in the hidden row form with a double click on a JSON cell, whi
   await screen.getByRole('button', 'Hide the row form', { exact: true }).tap();
   await expect(screen.getByRole('complementary', 'Row form', { exact: true })).toBeHidden();
 
-  await screen.getByRole('button', 'Edit meta', { exact: true }).doubleTap();
+  const cell = screen.getByRole('button', 'Edit meta', { exact: true });
+  await cell.doubleTap();
 
   await expect(screen.getByRole('complementary', 'orders · id 1', { exact: true })).toBeVisible();
   await expect(screen.getByRole('dialog')).toBeHidden();
   await app.screenshot('A row shown in the form from a double click on a JSON cell');
+
+  await screen.getByRole('button', 'Hide the row form', { exact: true }).tap();
+  await cell.tap();
+  const editor = screen.getByRole('dialog', 'Edit meta', { exact: true });
+  await editor.getByRole('textbox', 'meta.source', { exact: true }).doubleTap();
+  await expect(editor).toBeVisible();
 });
 
 test('breaks a line of text with Shift+Enter, and none with Enter alone', async ({ app, screen }) => {
@@ -924,4 +931,55 @@ test('inserts into the selected data set, then updates and deletes the row in th
   } finally {
     await rm(localFile, { force: true });
   }
+});
+
+test('keeps the portaled cell editor open on a stored row click', async ({ app, screen, browser }) => {
+  await app.open('/');
+  await screen
+    .getByRole('navigation')
+    .getByRole('button', /^users/)
+    .tap();
+  const cell = screen
+    .getByRole('row')
+    .filter({ hasText: 'ada@example.test' })
+    .getByRole('button', 'Edit name', { exact: true });
+  await cell.tap();
+  await expect(screen.getByRole('complementary', 'users · id 1', { exact: true })).toBeVisible();
+  await cell.doubleTap();
+  const editor = browser.locator('[data-slot="popover-content"][data-state="open"]');
+  const input = editor.getByRole('textbox', 'name', { exact: true });
+  await input.tap();
+  await expect(input).toBeVisible();
+  await input.fill('Ada Byron');
+  await editor.getByRole('button', 'Set', { exact: true }).tap();
+  await expect(cell).toHaveText('Ada Byron');
+});
+
+test('keeps the portaled cell editor open on an inserted row click', async ({ app, screen, browser }) => {
+  await app.open('/');
+  await screen
+    .getByRole('navigation')
+    .getByRole('button', /^users/)
+    .tap();
+  await screen.getByRole('button', 'Add record', { exact: true }).tap();
+  const dialog = screen.getByRole('dialog', 'New row in users', { exact: true });
+  await dialog.getByRole('combobox', 'Data directory', { exact: true }).selectOption(await dataDirOf(browser));
+  await dialog.getByRole('textbox', 'id', { exact: true }).fill('3');
+  await dialog.getByRole('textbox', 'name', { exact: true }).fill('Linus');
+  await dialog.getByRole('textbox', 'email', { exact: true }).fill('linus@example.test');
+  await dialog.getByRole('button', 'Add', { exact: true }).tap();
+  await expect(screen.getByRole('complementary', 'users · new row', { exact: true })).toBeVisible();
+
+  const cell = screen
+    .getByRole('row')
+    .filter({ hasText: 'linus@example.test' })
+    .getByRole('button', 'Edit name', { exact: true });
+  await cell.doubleTap();
+  const editor = browser.locator('[data-slot="popover-content"][data-state="open"]');
+  const input = editor.getByRole('textbox', 'name', { exact: true });
+  await input.tap();
+  await expect(input).toBeVisible();
+  await input.fill('Linus Torvalds');
+  await editor.getByRole('button', 'Set', { exact: true }).tap();
+  await expect(cell).toHaveText('Linus Torvalds');
 });

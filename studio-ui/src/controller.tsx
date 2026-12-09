@@ -66,8 +66,13 @@ function useStudioController() {
   const [data, setData] = useState<RowsResponse>();
   const [status, setStatus] = useState<StudioStatus>('loading');
   const draftSession = useRef(0);
-  const [draft, setDraft] = useState<StudioDraft>({ values: {}, dataDir: '' });
-  const [draftInvalid, setDraftInvalid] = useState<ReadonlySet<string>>(new Set());
+  type DraftState = StudioDraft & { invalid: ReadonlySet<symbol> };
+  const [draft, publishDraft] = useState<DraftState>({ values: {}, dataDir: '', invalid: new Set() });
+  const draftNow = useRef(draft);
+  const setDraft = (update: (now: DraftState) => DraftState) => {
+    draftNow.current = update(draftNow.current);
+    publishDraft(draftNow.current);
+  };
   const [schemaResult, setSchemaResult] = useState<{ table: string; result: SchemaResponse | { error: string } }>();
   const savingNow = useRef(false);
   const nextInsert = useRef(0);
@@ -79,7 +84,12 @@ function useStudioController() {
   };
   const newRefs = useRef(new Map<string, RowRef>());
   const loadedData = useRef<RowsResponse | undefined>(undefined);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [selected, publishSelected] = useState<ReadonlySet<string>>(new Set());
+  const selectedNow = useRef(selected);
+  const setSelected = useCallback((next: ReadonlySet<string>) => {
+    selectedNow.current = next;
+    publishSelected(next);
+  }, []);
   const [editing, setEditing] = useState<Editing>();
   const [filter, setFilter] = useState('');
   const [chosenView, setChosenView] = useState<ValueView>('input');
@@ -100,6 +110,7 @@ function useStudioController() {
   const [tableFilter, setTableFilter] = useState('');
   const [notice, setNotice] = useState<Notice>();
   const [filesChanged, setFilesChanged] = useState(false);
+  const fileChangeVersion = useRef(0);
   const [saving, setSaving] = useState(false);
   const [unreadable, publishUnreadable] = useState<ReadonlyMap<symbol, { ref: RowRef; column: string }>>(new Map());
   const unreadableNow = useRef(unreadable);
@@ -108,14 +119,6 @@ function useStudioController() {
     publishUnreadable(next);
   };
   const editSession = useRef(0);
-  const setDraftValidity = (column: string, valid: boolean) =>
-    setDraftInvalid((now) => {
-      if (valid !== now.has(column)) return now;
-      const next = new Set(now);
-      if (valid) next.delete(column);
-      else next.add(column);
-      return next;
-    });
   const generation = useRef(0);
 
   const table = meta?.tables.find((candidate) => candidate.name === current) ?? meta?.tables[0];
@@ -132,6 +135,7 @@ function useStudioController() {
     async (name?: string, afterSave = false) => {
       // Not trusting the order responses arrive in: a slower, older load must not overwrite a newer one
       const id = ++generation.current;
+      const loadingVersion = fileChangeVersion.current;
       if (!stateRef.current.tableName) setStatus('loading');
       try {
         const tables = await client.tables();
@@ -157,7 +161,7 @@ function useStudioController() {
         if (target?.invalidRows) setOpenRow(undefined);
         // Not kept across a load: a selected key may now name a row the user never saw
         setSelected(new Set());
-        setFilesChanged(false);
+        if (fileChangeVersion.current === loadingVersion) setFilesChanged(false);
         return allowed;
       } catch (error) {
         if (id !== generation.current) return denied('A newer load has started');
@@ -168,7 +172,7 @@ function useStudioController() {
         return denied(failure.message);
       }
     },
-    [client],
+    [client, setSelected],
   );
 
   useEffect(() => {
@@ -209,6 +213,7 @@ function useStudioController() {
 
   useEffect(() => {
     return client.onChange(() => {
+      fileChangeVersion.current++;
       if (
         countChanges(pendingNow.current) ||
         stateRef.current.busyEditing ||
@@ -272,7 +277,7 @@ function useStudioController() {
 
   const save = async () => {
     if (savingNow.current) return denied(savingReason);
-    if (!table || !data) return denied(noTable);
+    if (!table || !data || data !== loadedData.current) return denied(noTable);
     if (table.readOnlyReason) return denied(table.readOnlyReason);
     if (unreadableNow.current.size) return denied('Some fields contain unreadable input');
     const savingBatch = pendingNow.current;
@@ -626,13 +631,14 @@ function useStudioController() {
   function closeNewRecord() {
     draftSession.current++;
     setAdding(false);
-    setDraft({ values: {}, dataDir: '' });
-    setDraftInvalid(new Set());
+    setDraft(() => ({ values: {}, dataDir: '', invalid: new Set() }));
     return allowed;
   }
-  const dataDirs = meta?.dataDirs ?? [];
+  const dataDirs = meta ? (meta.dataDirs ?? [meta.dataDir]) : [];
   const addRow = (values: JsonObject, dataDir?: string) => {
-    if (savingNow.current || addReason) return denied(addReason ?? savingReason);
+    if (savingNow.current) return denied(savingReason);
+    if (!data || data !== loadedData.current) return denied(noTable);
+    if (addReason) return denied(addReason);
     if ((dataDirs.length > 1 && !dataDir) || (dataDir && !dataDirs.includes(dataDir)))
       return denied('Choose a data directory');
     const id = `new-${nextInsert.current++}`;
@@ -666,8 +672,15 @@ function useStudioController() {
         });
       },
       onRevert: () => undefined,
-      onValidity: (valid) => {
-        if (activeDraft()) setDraftValidity(column.name, valid);
+      onValidity: (valid, source) => {
+        if (!activeDraft()) return;
+        setDraft((now) => {
+          if (valid !== now.invalid.has(source)) return now;
+          const invalid = new Set(now.invalid);
+          if (valid) invalid.delete(source);
+          else invalid.add(source);
+          return { ...now, invalid };
+        });
       },
     }));
   const draftCheck = useLiveCheck(
@@ -685,7 +698,7 @@ function useStudioController() {
     addReason ??
     (!adding
       ? 'The new record form is closed'
-      : draftInvalid.size
+      : draft.invalid.size
         ? 'Some fields contain unreadable input'
         : dataDirs.length > 1 && !draft.dataDir
           ? 'Choose a data directory'
@@ -694,7 +707,7 @@ function useStudioController() {
 
   function cellOf(open: OpenRow, name: string, storedIndex?: number) {
     if (!shownTable || !data) return;
-    const row = formRowOf(shownTable, data, open);
+    const row = formRowOf(shownTable, data, open, name, storedIndex);
     const field = row?.fields.find(({ column }) => column.name === name);
     if (!field) return;
     if (open.row === 'new')
@@ -725,18 +738,16 @@ function useStudioController() {
     const keys: string[] = [];
     for (const ref of refs) {
       const row = resolve(ref);
-      if (row?.row !== 'existing' || (selected && isDeleted(pending, row.key)))
+      if (row?.row !== 'existing' || (selected && isDeleted(pendingNow.current, row.key)))
         return denied('This row cannot be selected');
       keys.push(JSON.stringify(row.key));
     }
-    setSelected((now) => {
-      const next = new Set(now);
-      for (const key of keys) {
-        if (selected) next.add(key);
-        else next.delete(key);
-      }
-      return next;
-    });
+    const next = new Set(selectedNow.current);
+    for (const key of keys) {
+      if (selected) next.add(key);
+      else next.delete(key);
+    }
+    setSelected(next);
     return allowed;
   };
 
@@ -833,11 +844,12 @@ function useStudioController() {
     setVisibleRowsSelected: (selected: boolean) =>
       setSelection(
         rows
-          .filter(({ row, index }) => !table || !isDeleted(pending, rowIdOf(table, row, index)))
+          .filter(({ row, index }) => !table || !isDeleted(pendingNow.current, rowIdOf(table, row, index)))
           .map(({ ref }) => ref),
         selected,
       ),
     deleteSelected: () => {
+      const selected = selectedNow.current;
       if (savingNow.current || deleteReason || !selected.size)
         return denied(deleteReason ?? (savingNow.current ? savingReason : 'Select rows to delete'));
       setPending((now) => {
@@ -864,6 +876,9 @@ function useStudioController() {
         return denied(addReason ?? (savingNow.current ? savingReason : 'This new row no longer exists'));
       setPending((now) => removeInsert(now, row.id));
       newRefs.current.delete(row.id);
+      const unreadable = unreadableNow.current;
+      const remaining = new Map([...unreadable].filter(([, report]) => report.ref !== ref));
+      if (remaining.size !== unreadable.size) setUnreadable(remaining);
       setEditing(undefined);
       return allowed;
     },
@@ -1016,7 +1031,8 @@ function useStudioController() {
   const newRecord = {
     open: adding,
     title: table ? `New row in ${table.name}` : 'New row',
-    ...draft,
+    values: draft.values,
+    dataDir: draft.dataDir,
     dataDirs,
     fields: draftFields,
     ...draftCheck,
@@ -1029,7 +1045,9 @@ function useStudioController() {
     submitReason,
     submit: () => {
       if (!activeDraft()) return denied('This draft is no longer active');
-      return submitReason ? denied(submitReason) : addRow(draft.values, draft.dataDir || undefined);
+      const current = draftNow.current;
+      if (current.invalid.size) return denied('Some fields contain unreadable input');
+      return mutations.addRow(current.values, current.dataDir || undefined);
     },
   };
   function reportValidity(ref: RowRef, column: string, valid: boolean, source: symbol) {

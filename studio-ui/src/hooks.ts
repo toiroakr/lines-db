@@ -49,15 +49,18 @@ export function useStudioCell(ref: RowRef | undefined, column: string) {
   const [preview, setPreview] = useState<{ ref: RowRef; column: string; session: number; value: JsonValue }>();
   const sameCell = preview && preview.ref === ref && preview.column === column && preview.session === discards;
   const check = useLiveCheck(ref?.table ?? '', cell && sameCell ? cell.preview(preview.value) : undefined);
-  useEffect(
-    () => () => {
-      if (ref) reportValidity(ref, column, true, source);
-    },
-    [ref, column, discards, source],
-  );
+  const resolved = Boolean(cell);
+  useEffect(() => {
+    if (!ref || !resolved) return;
+    return () => {
+      reportValidity(ref, column, true, source);
+    };
+  }, [ref, column, discards, source, resolved]);
   if (!ref || !cell) return undefined;
   return {
     ...cell,
+    value: structuredClone(cell.value),
+    input: structuredClone(cell.input),
     ...check,
     checkIssues: issuesOf(check.result),
     session: discards,

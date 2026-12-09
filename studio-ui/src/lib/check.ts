@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Batch, CheckResult } from '@lines-db/studio/client';
-import type { Issue } from './types';
+import type { Issue } from './types.js';
 import { useStudioClient } from './client';
 
 export type { CheckResult };

@@ -226,6 +226,17 @@ describe('composing public Studio parts', () => {
     expect(screen.getByRole('button', { name: 'Remove 1' }).textContent?.trim()).toBe('Remove 1');
   });
 
+  it('preserves custom delete formatting without appending another label', async () => {
+    render(
+      <StudioProvider client={clientOf()}>
+        <StudioDataGrid />
+        <StudioDeleteSelectedButton text={{ label: 'Remove' }} format={(count) => `Remove ${count} rows`} />
+      </StudioProvider>,
+    );
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Select all rows' }));
+    expect(screen.getByRole('button', { name: 'Remove 2' }).textContent?.trim()).toBe('Remove 2 rows');
+  });
+
   it('lets custom notice content span the alert columns', async () => {
     render(
       <StudioProvider
@@ -446,6 +457,18 @@ describe('public editing hooks', () => {
     ]);
   });
 
+  it('keeps the cell editor open when its input is clicked with the row form open', async () => {
+    render(<DefaultStudio client={clientOf()} />);
+    const user = userEvent.setup();
+    const cell = within(await screen.findByRole('row', { name: /Alice/ })).getByRole('button', { name: 'Edit name' });
+    const showForm = screen.queryByRole('button', { name: 'Show the row form' });
+    if (showForm) await user.click(showForm);
+    await user.dblClick(cell);
+    const input = within(await screen.findByRole('dialog')).getByRole('textbox', { name: 'name' });
+    await user.click(input);
+    expect(screen.queryByRole('dialog')).not.toBeNull();
+  });
+
   it('shares draft fields between views and resets them when the form closes', async () => {
     const client = clientOf();
     function Wrapper({ children }: Pick<StudioProviderProps, 'children'>) {
@@ -496,4 +519,286 @@ it('blocks writes until every mounted custom editor has readable input', async (
     expect((await actions.save()).ok).toBe(true);
   });
   expect(save).toHaveBeenCalledTimes(1);
+});
+
+describe('review regression cases', () => {
+  function renderStudio<T, Props>(hook: (props: Props) => T, client: StudioClient = clientOf()) {
+    return renderHook(hook, {
+      wrapper: ({ children }) => <StudioProvider client={client}>{children}</StudioProvider>,
+    });
+  }
+
+  const useSession = () => ({ state: useStudioState(), actions: useStudioActions() });
+  const ready = (result: { current: ReturnType<typeof useSession> }) =>
+    waitFor(() => expect(result.current.state.status).toBe('ready'));
+
+  it('refreshes rows when a change arrives after the post-save snapshot was read', async () => {
+    let notify!: () => void;
+    let returnSnapshot!: () => void;
+    const original = await clientOf().rows('users');
+    const snapshot = { ...original, rows: [{ id: 1, name: 'Saved' }] };
+    const latest = { ...original, rows: [{ id: 1, name: 'External change' }] };
+    const rows = vi
+      .fn(clientOf().rows)
+      .mockResolvedValue(latest)
+      .mockResolvedValueOnce(original)
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            returnSnapshot = () => resolve(snapshot);
+          }),
+      );
+    const { result } = renderStudio(
+      useSession,
+      clientOf({
+        rows,
+        onChange: (listener) => {
+          notify = listener;
+          return () => {};
+        },
+      }),
+    );
+    await ready(result);
+    let saving!: ReturnType<typeof result.current.actions.save>;
+    act(() => {
+      const { state, actions } = result.current;
+      actions.setCell(state.rows[0].ref, 'name', 'Saved');
+      saving = actions.save();
+    });
+    await waitFor(() => expect(returnSnapshot).toBeDefined());
+    await act(async () => {
+      notify();
+      returnSnapshot();
+      await saving;
+    });
+    await waitFor(() => expect(result.current.state.rows[0]?.output.name).toBe('External change'));
+    expect(rows).toHaveBeenCalledTimes(3);
+  });
+
+  it('accepts the primary directory when the client omits the directory list', async () => {
+    const save = vi.fn<StudioClient['save']>(async () => ({}));
+    const { result } = renderStudio(useSession, clientOf({ save }));
+    await ready(result);
+    await act(async () => {
+      const { actions } = result.current;
+      expect(actions.addRow({ id: 3 }, '/outside').ok).toBe(false);
+      expect(actions.addRow({ id: 3 }, '/data').ok).toBe(true);
+      expect((await actions.save()).ok).toBe(true);
+    });
+    expect(save).toHaveBeenCalledWith(
+      'users',
+      expect.objectContaining({
+        inserts: [{ id: 3 }],
+        insertDataDirs: ['/data'],
+      }),
+    );
+  });
+
+  it('rejects add and save in the same handler that switches tables', async () => {
+    const save = vi.fn<StudioClient['save']>(async () => ({}));
+    const { result } = renderStudio(
+      useSession,
+      clientOf({
+        tables: async () => ({ dataDir: '/data', tables: [users, { ...users, name: 'other' }], problems: [] }),
+        save,
+      }),
+    );
+    await ready(result);
+    await act(async () => {
+      const { actions } = result.current;
+      expect(actions.selectTable('other').ok).toBe(true);
+      const inserted = actions.addRow({ id: 3 });
+      const saved = await actions.save();
+      expect(save).not.toHaveBeenCalled();
+      expect([inserted, saved]).toEqual([
+        { ok: false, reason: 'No table is ready' },
+        { ok: false, reason: 'No table is ready' },
+      ]);
+    });
+    await waitFor(() => expect(result.current.state.table?.name).toBe('other'));
+    expect(result.current.state.dirty).toBe(false);
+    await act(async () => {
+      const { actions } = result.current;
+      expect(actions.addRow({ id: 3 }).ok).toBe(true);
+      expect((await actions.save()).ok).toBe(true);
+    });
+    expect(save).toHaveBeenCalledWith('other', expect.objectContaining({ inserts: [{ id: 3 }] }));
+  });
+
+  it('deletes only rows that are still selected in the same handler', async () => {
+    const save = vi.fn<StudioClient['save']>(async () => ({}));
+    const { result } = renderStudio(useSession, clientOf({ save }));
+    await ready(result);
+    const { state, actions } = result.current;
+    const [alice, bob] = state.rows;
+    act(() => {
+      actions.setRowSelected(alice.ref, true);
+    });
+    await act(async () => {
+      actions.setRowSelected(alice.ref, false);
+      actions.setRowSelected(bob.ref, true);
+      expect(actions.deleteSelected().ok).toBe(true);
+      expect((await actions.save()).ok).toBe(true);
+    });
+    expect(save).toHaveBeenCalledWith('users', expect.objectContaining({ deletes: [2] }));
+  });
+
+  const useDraft = () => ({ ...useSession(), draft: useStudioNewRecord() });
+
+  it('keeps another editor’s invalid draft report for the same field', async () => {
+    const { result } = renderStudio(useDraft);
+    await ready(result);
+    act(() => {
+      result.current.actions.openNewRecord();
+    });
+    const first = Symbol();
+    const second = Symbol();
+    act(() => {
+      const field = result.current.draft.fields.find(({ column }) => column.name === 'name')!;
+      field.onValidity!(false, first);
+      field.onValidity!(false, second);
+      field.onValidity!(true, first);
+    });
+    expect(result.current.draft.canSubmit).toBe(false);
+    act(() => {
+      result.current.draft.fields.find(({ column }) => column.name === 'name')!.onValidity!(true, second);
+    });
+    expect(result.current.draft.canSubmit).toBe(true);
+  });
+
+  it('uses the current draft values and directory when calling a retained submit', async () => {
+    const save = vi.fn<StudioClient['save']>(async () => ({}));
+    const { result } = renderStudio(
+      useDraft,
+      clientOf({
+        tables: async () => ({ dataDir: '/data', dataDirs: ['/data', '/other'], tables: [users], problems: [] }),
+        save,
+      }),
+    );
+    await ready(result);
+    act(() => {
+      result.current.actions.openNewRecord();
+    });
+    const { submit } = result.current.draft;
+    await act(async () => {
+      const { actions, draft } = result.current;
+      draft.fields.find(({ column }) => column.name === 'name')!.onChange('Latest');
+      expect(draft.setDataDir('/other').ok).toBe(true);
+      expect(submit().ok).toBe(true);
+      expect(submit().ok).toBe(false);
+      expect((await actions.save()).ok).toBe(true);
+    });
+    expect(save).toHaveBeenCalledWith(
+      'users',
+      expect.objectContaining({
+        inserts: [{ name: 'Latest' }],
+        insertDataDirs: ['/other'],
+      }),
+    );
+  });
+
+  it('blocks a retained draft submit after a field reports unreadable input', async () => {
+    const { result } = renderStudio(useDraft);
+    await ready(result);
+    act(() => {
+      result.current.actions.openNewRecord();
+    });
+    const { submit, fields } = result.current.draft;
+    act(() => {
+      fields.find(({ column }) => column.name === 'name')!.onValidity!(false, Symbol());
+      expect(submit()).toEqual({ ok: false, reason: 'Some fields contain unreadable input' });
+    });
+  });
+
+  it('resolves a cell by its stored index without reading other rows or fields', async () => {
+    const readOtherKey = vi.fn(() => 1);
+    const readOtherValue = vi.fn(() => 'other value');
+    const client = clientOf({
+      tables: async () => ({
+        dataDir: '/data',
+        tables: [{ ...users, columns: [...users.columns, { name: 'other', type: 'TEXT' }] }],
+        problems: [],
+      }),
+      rows: async (): ReturnType<StudioClient['rows']> => ({
+        rows: [
+          {
+            get id() {
+              return readOtherKey();
+            },
+            name: 'Alice',
+          },
+          {
+            id: 2,
+            name: 'Bob',
+            get other() {
+              return readOtherValue();
+            },
+          },
+        ],
+        defaulted: [[], []],
+      }),
+    });
+    const { result } = renderStudio(useSession, client);
+    await ready(result);
+    readOtherKey.mockClear();
+    readOtherValue.mockClear();
+    act(() => {
+      const { actions, state } = result.current;
+      expect(actions.setCell(state.rows[1].ref, 'name', 'Edited').ok).toBe(true);
+      expect([readOtherKey.mock.calls.length, readOtherValue.mock.calls.length]).toEqual([0, 0]);
+    });
+  });
+
+  function useInsertCell(ref?: Parameters<typeof useStudioCell>[0]) {
+    return { ...useSession(), cell: useStudioCell(ref, 'name') };
+  }
+
+  it('allows saving a different row immediately after removing an unreadable insert', async () => {
+    const save = vi.fn<StudioClient['save']>(async () => ({}));
+    const { result, rerender } = renderStudio(useInsertCell, clientOf({ save }));
+    await ready(result);
+    act(() => {
+      result.current.actions.addRow({ id: 3 });
+    });
+    const ref = result.current.state.changes.inserts[0].ref;
+    rerender(ref);
+    await act(async () => {
+      const { actions, cell, state } = result.current;
+      cell!.setInputValidity(false);
+      actions.setCell(state.rows[0].ref, 'name', 'Edited');
+      expect(actions.removeNewRow(ref).ok).toBe(true);
+      expect((await actions.save()).ok).toBe(true);
+    });
+    expect(result.current.cell).toBeUndefined();
+    expect(save).toHaveBeenCalledWith(
+      'users',
+      expect.objectContaining({
+        updates: [{ key: 1, changes: { name: 'Edited' } }],
+        inserts: [],
+      }),
+    );
+  });
+
+  it('does not save mutations to objects read from an insert cell', async () => {
+    const save = vi.fn<StudioClient['save']>(async () => ({}));
+    const { result, rerender } = renderStudio(useInsertCell, clientOf({ save }));
+    await ready(result);
+    act(() => {
+      result.current.actions.addRow({ id: 3, name: { nested: { label: 'Original' } } });
+    });
+    rerender(result.current.state.changes.inserts[0].ref);
+    const { cell, actions } = result.current;
+    for (const object of [cell!.value, cell!.input]) {
+      (object as { nested: { label: string } }).nested.label = 'Changed outside setValue';
+    }
+    await act(async () => {
+      await actions.save();
+    });
+    expect(save).toHaveBeenCalledWith(
+      'users',
+      expect.objectContaining({
+        inserts: [{ id: 3, name: { nested: { label: 'Original' } } }],
+      }),
+    );
+  });
 });

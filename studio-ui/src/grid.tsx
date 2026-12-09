@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useRef, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { CircleAlert, KeyRound, Trash2, Undo2, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -22,6 +22,7 @@ export type StudioDataGridProps = StudioPartProps & {
 
 export function StudioDataGrid({ className, style, text, renderEmpty }: StudioDataGridProps) {
   const { state, actions, resolve, cellOf, reportValidity } = useController();
+  const firstClickRow = useRef<RowRef | undefined>(undefined);
   const table = state.table;
   const rows = state.visibleRows;
   if (renderEmpty && state.emptyReason && state.changes.inserts.length === 0) {
@@ -39,6 +40,20 @@ export function StudioDataGrid({ className, style, text, renderEmpty }: StudioDa
   const selectableRows = rows.filter((row) => !row.deleted);
   const allSelected = selectableRows.length > 0 && selectableRows.every((row) => selected.has(row.ref));
   const formOpen = state.rowForm.open;
+  const onRowClick = (event: MouseEvent<HTMLTableRowElement>, ref: RowRef) => {
+    const inRow = event.currentTarget.contains(event.target as Node);
+    if (formOpen) {
+      if (inRow) actions.openRow(ref);
+    } else if (event.detail === 1) {
+      firstClickRow.current = inRow ? ref : undefined;
+    }
+  };
+  const onRowDoubleClick = (event: MouseEvent<HTMLTableRowElement>, ref: RowRef) => {
+    // The double-click target alone cannot tell where the gesture began after a JSON dialog opens.
+    const startedInRow = firstClickRow.current === ref;
+    firstClickRow.current = undefined;
+    if (startedInRow || event.currentTarget.contains(event.target as Node)) actions.openRow(ref);
+  };
   const isOpen = (ref: RowRef) => formOpen && state.rowForm.row === ref;
   const insertColumns = state.inputColumns.filter((column) => state.view !== 'output' || !column.inputOnly);
   const renderCell = (ref: RowRef, column: Column) => {
@@ -146,8 +161,8 @@ export function StudioDataGrid({ className, style, text, renderEmpty }: StudioDa
               key={insert.id}
               className={cn('bg-added/40', isOpen(insert.ref) && 'bg-accent')}
               style={tintOf(isOpen(insert.ref) ? 'var(--accent)' : mix('--added', 40))}
-              onClick={formOpen ? () => actions.openRow(insert.ref) : undefined}
-              onDoubleClick={formOpen ? undefined : () => actions.openRow(insert.ref)}
+              onClick={(event) => onRowClick(event, insert.ref)}
+              onDoubleClick={formOpen ? undefined : (event) => onRowDoubleClick(event, insert.ref)}
             >
               <td data-lead className={cn('border-b px-3 py-1.5', LEAD)}>
                 <Tooltip content="Remove this new row">
@@ -174,8 +189,8 @@ export function StudioDataGrid({ className, style, text, renderEmpty }: StudioDa
                   issues.length > 0 && 'bg-destructive/10',
                   isOpen(ref) && 'bg-accent',
                 )}
-                onClick={formOpen ? () => actions.openRow(ref) : undefined}
-                onDoubleClick={formOpen ? undefined : () => actions.openRow(ref)}
+                onClick={(event) => onRowClick(event, ref)}
+                onDoubleClick={formOpen ? undefined : (event) => onRowDoubleClick(event, ref)}
                 style={tintOf(
                   isOpen(ref)
                     ? 'var(--accent)'
