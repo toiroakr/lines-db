@@ -1,17 +1,16 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ArrowUpRight, Ban, Eraser, Lock, RotateCcw, Trash2, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input, TextLines } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { SideBadge } from '@/components/side-badge';
-import { Tooltip } from '@/components/ui/tooltip';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
-import { ValueField } from '@/components/value-field';
-import type { Column, Issue, JsonObject, JsonValue, Reference, TableInfo } from '@/lib/types';
-import type { Batch } from '@/lib/pending';
-import { fieldIssues, issuePath, issuesOf, segmentKey, useLiveCheck, type CheckResult } from '@/lib/check';
-import { absentText, editableText, formatValue, isBoolean, isNumber, parseInput, type Parsed } from '@/lib/values';
-import { cn } from '@/lib/utils';
+import { Button } from './ui/button.js';
+import { Input, TextLines } from './ui/input.js';
+import { Badge } from './ui/badge.js';
+import { SideBadge } from './side-badge.js';
+import { Tooltip } from './ui/tooltip.js';
+import { ValueField } from './value-field.js';
+import type { Column, Issue, JsonValue, Reference } from '../lib/types.js';
+import type { Batch } from '../lib/pending.js';
+import { fieldIssues, issuePath, issuesOf, segmentKey, useLiveCheck, type CheckResult } from '../lib/check.js';
+import { absentText, editableText, formatValue, isBoolean, isNumber, parseInput, type Parsed } from '../lib/values.js';
+import { cn } from '../lib/utils.js';
 
 export type FieldState = 'file' | 'default' | 'changed' | 'reset' | 'set' | 'unset';
 
@@ -35,7 +34,7 @@ export interface FieldModel {
   onRevert: () => void;
   onOpenReference?: () => void;
   /** Told whether the text the field shows is the value it handed on, as text it cannot read is not */
-  onValidity?: (valid: boolean) => void;
+  onValidity?: (valid: boolean, source: symbol) => void;
 }
 
 /** The text a field shows for a value */
@@ -108,9 +107,17 @@ export function FormField({
     state === 'reset' || readOnly || (json ? fieldsValid : text === textOf(column, value) || !('error' in parsed));
   const report = useRef(model.onValidity);
   report.current = model.onValidity;
-  useEffect(() => report.current?.(valid), [valid]);
+  const [source] = useState(() => Symbol());
+  useEffect(() => {
+    report.current?.(valid, source);
+  }, [valid, source]);
   // Not left as unreadable once gone: a field closed with the form, or with another row opened, holds no text
-  useEffect(() => () => report.current?.(true), []);
+  useEffect(
+    () => () => {
+      report.current?.(true, source);
+    },
+    [source],
+  );
 
   const handValue = (next: JsonValue) => {
     handed.current = JSON.stringify(next);
@@ -275,7 +282,7 @@ export function FormField({
 }
 
 /** The issues of a row's check that no field it shows has: those about the row, or about a field left as it was */
-function RowIssues({ checked, fields }: { checked?: CheckResult; fields: FieldModel[] }) {
+export function RowIssues({ checked, fields }: { checked?: CheckResult; fields: FieldModel[] }) {
   const changed = new Set(
     fields.filter((model) => model.state === 'changed' || model.state === 'set').map((model) => model.column.name),
   );
@@ -309,9 +316,70 @@ export interface FormRow {
 }
 
 /** One row as a form: its fields edited side by side with the grid, which stays usable to pick another row */
+export type RowFormText = {
+  title?: string;
+  close?: string;
+  empty?: string;
+  detail?: string;
+};
+
 export function RecordDrawer({ table, row, onClose }: { table: string; row?: FormRow; onClose: () => void }) {
-  // Not checked by each field: every field changed would send the same row
   const { result } = useLiveCheck(table, row?.preview);
+  return <RecordFormView row={row} checked={result} onClose={onClose} />;
+}
+
+export function RecordFormView({
+  row,
+  checked,
+  onClose,
+  presentation = 'drawer',
+  className,
+  style,
+  text,
+  renderEmpty,
+}: {
+  row?: FormRow;
+  checked?: CheckResult;
+  onClose: () => void;
+  presentation?: 'drawer' | 'inline';
+  className?: string;
+  style?: CSSProperties;
+  text?: RowFormText;
+  renderEmpty?: () => ReactNode;
+}) {
+  if (presentation === 'inline')
+    return (
+      <RecordFormBody
+        row={row}
+        checked={checked}
+        className={className}
+        style={style}
+        text={text}
+        renderEmpty={renderEmpty}
+      />
+    );
+  return (
+    <ResizableRecordForm
+      row={row}
+      checked={checked}
+      onClose={onClose}
+      className={className}
+      style={style}
+      text={text}
+      renderEmpty={renderEmpty}
+    />
+  );
+}
+
+function ResizableRecordForm({
+  row,
+  checked,
+  onClose,
+  className,
+  style,
+  text,
+  renderEmpty,
+}: Parameters<typeof RecordFormView>[0]) {
   const [chosen, setChosen] = useState(readFormWidth);
   // Not clamped once only: a window narrowed since would leave the grid no room
   const [, setWindowWidth] = useState(innerWidth);
@@ -327,24 +395,54 @@ export function RecordDrawer({ table, row, onClose }: { table: string; row?: For
     writeFormWidth(clamped);
   };
   return (
-    <aside
-      aria-label={row?.title ?? 'Row form'}
-      style={{ '--form-width': `${width}px` } as CSSProperties}
-      className="fixed inset-y-0 right-0 z-30 flex w-full flex-col border-l bg-background shadow-lg sm:w-[28rem] lg:relative lg:z-auto lg:w-(--form-width) lg:shrink-0 lg:shadow-none"
-    >
-      <ResizeHandle width={width} onResize={resize} />
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
-        <span className="min-w-0 truncate font-mono text-sm font-semibold">{row?.title ?? 'Row form'}</span>
-        {/* Not shown on a wide screen: the grid beside it has the button that hides it */}
+    <RecordFormBody
+      row={row}
+      checked={checked}
+      text={text}
+      renderEmpty={renderEmpty}
+      style={{ '--form-width': `${width}px`, ...style } as CSSProperties}
+      className={cn(
+        'fixed inset-y-0 right-0 z-30 w-full border-l shadow-lg sm:w-[28rem] lg:relative lg:z-auto lg:w-(--form-width) lg:shrink-0 lg:shadow-none',
+        className,
+      )}
+      leading={<ResizeHandle width={width} onResize={resize} />}
+      close={
         <Button
           size="icon"
           variant="ghost"
           className="ml-auto size-7 lg:hidden"
-          aria-label="Hide the row form"
+          aria-label={text?.close ?? 'Hide the row form'}
           onClick={onClose}
         >
           <X className="size-4" />
         </Button>
+      }
+    />
+  );
+}
+
+function RecordFormBody({
+  row,
+  checked,
+  className,
+  style,
+  text,
+  renderEmpty,
+  leading,
+  close,
+}: Omit<Parameters<typeof RecordFormView>[0], 'onClose'> & { leading?: ReactNode; close?: ReactNode }) {
+  const title = row?.title ?? text?.title ?? 'Row form';
+  return (
+    <aside
+      aria-label={title}
+      className={cn('flex min-h-0 flex-col bg-background', className)}
+      style={style}
+      data-studio-part="row-form"
+    >
+      {leading}
+      <div className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
+        <span className="min-w-0 truncate font-mono text-sm font-semibold">{title}</span>
+        {close}
       </div>
       {row?.readOnlyReason && (
         <p className="flex items-center gap-1.5 border-b bg-muted/50 px-4 py-2 text-xs text-muted-foreground">
@@ -353,18 +451,20 @@ export function RecordDrawer({ table, row, onClose }: { table: string; row?: For
       )}
       {row ? (
         <div key={row.id} className="grid flex-1 content-start gap-4 overflow-y-auto overscroll-none p-4">
-          <RowIssues checked={result} fields={row.fields} />
+          <RowIssues checked={checked} fields={row.fields} />
           {row.fields.map((model) => (
-            <FormField key={model.column.name} model={model} checked={result} />
+            <FormField key={model.column.name} model={model} checked={checked} />
           ))}
         </div>
+      ) : renderEmpty ? (
+        renderEmpty()
       ) : (
         <p className="flex flex-1 items-center justify-center p-8 text-center text-sm text-muted-foreground">
-          Click a row to show it here
+          {text?.empty ?? 'Click a row to show it here'}
         </p>
       )}
       <p className="border-t px-4 py-2 text-[11px] text-muted-foreground">
-        Changes join the unsaved ones · nothing is written until you save
+        {text?.detail ?? 'Changes join the unsaved ones · nothing is written until you save'}
       </p>
     </aside>
   );
@@ -434,124 +534,3 @@ function ResizeHandle({ width, onResize }: { width: number; onResize: (width: nu
 }
 
 /** A new row filled in field by field before it joins the unsaved changes; the fields left empty are left to the schema */
-export function NewRecordDialog({
-  table,
-  dataDirs = [],
-  open,
-  onClose,
-  onAdd,
-}: {
-  table: TableInfo;
-  dataDirs?: string[];
-  open: boolean;
-  onClose: () => void;
-  onAdd: (row: JsonObject, dataDir?: string) => void;
-}) {
-  return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
-        <DialogTitle className="text-sm">New row in {table.name}</DialogTitle>
-        <DialogDescription className="text-xs">
-          Fields left empty are left out of the row, for the schema to fill in. Adding the row joins it to the unsaved
-          changes.
-        </DialogDescription>
-        {/* Not kept from one opening to the next: each opening is a new row */}
-        {open && <NewRecordFields table={table} dataDirs={dataDirs} onAdd={onAdd} />}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function NewRecordFields({
-  table,
-  dataDirs,
-  onAdd,
-}: {
-  table: TableInfo;
-  dataDirs: string[];
-  onAdd: (row: JsonObject, dataDir?: string) => void;
-}) {
-  const [dataDir, setDataDir] = useState('');
-  const needsDestination = dataDirs.length > 1;
-  const [draft, setDraft] = useState<JsonObject>({});
-  const [unreadable, setUnreadable] = useState<ReadonlySet<string>>(new Set());
-  const preview = (row: JsonObject) => ({
-    inserts: [row],
-    ...(needsDestination ? { insertDataDirs: [dataDir] } : {}),
-    updates: [],
-    deletes: [],
-  });
-  const { result } = useLiveCheck(table.name, preview(draft));
-  const fields = table.columns
-    .filter((column) => !column.unknown)
-    .map((column): FieldModel => {
-      const set = Object.hasOwn(draft, column.name);
-      return {
-        column,
-        value: draft[column.name],
-        state: set ? 'set' : 'unset',
-        // Not given by a new row: the schema makes it from the fields the file holds
-        readOnly: Boolean(column.outputOnly),
-        issues: [],
-        canUseDefault: set,
-        canRevert: false,
-        onChange: (value) => setDraft((now) => ({ ...now, [column.name]: value })),
-        onUseDefault: () =>
-          setDraft((now) => {
-            const { [column.name]: _removed, ...rest } = now;
-            return rest;
-          }),
-        onRevert: () => undefined,
-        onValidity: (valid) =>
-          setUnreadable((now) => {
-            if (valid !== now.has(column.name)) return now;
-            const next = new Set(now);
-            if (valid) next.delete(column.name);
-            else next.add(column.name);
-            return next;
-          }),
-      };
-    });
-  return (
-    <form
-      className="grid gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (unreadable.size === 0 && (!needsDestination || dataDir)) {
-          if (needsDestination) onAdd(draft, dataDir);
-          else onAdd(draft);
-        }
-      }}
-    >
-      {needsDestination && (
-        <label className="grid gap-1 text-xs">
-          Data directory
-          <select
-            aria-label="Data directory"
-            className="h-9 rounded-md border bg-background px-3"
-            value={dataDir}
-            onChange={(event) => setDataDir(event.target.value)}
-          >
-            <option value="" disabled>
-              Choose where to save this row
-            </option>
-            {dataDirs.map((dir) => (
-              <option key={dir} value={dir}>
-                {dir}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      {fields.map((model) => (
-        <FormField key={model.column.name} model={model} checked={result} />
-      ))}
-      <RowIssues checked={result} fields={fields} />
-      <div className="flex justify-end">
-        <Button type="submit" size="sm" disabled={unreadable.size > 0 || (needsDestination && !dataDir)}>
-          Add
-        </Button>
-      </div>
-    </form>
-  );
-}

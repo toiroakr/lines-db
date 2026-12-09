@@ -1,4 +1,4 @@
-import { useMemo, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Check, CircleAlert, Eraser, LoaderCircle, Pencil, RotateCcw, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input, TextLines } from '@/components/ui/input';
@@ -26,6 +26,7 @@ export interface CellEditorProps {
   onUseDefault: () => void;
   onRevert: () => void;
   onClose: () => void;
+  onValidity?: (valid: boolean, source: symbol) => void;
 }
 
 export function CellEditor({
@@ -40,6 +41,7 @@ export function CellEditor({
   onUseDefault,
   onRevert,
   onClose,
+  onValidity,
 }: CellEditorProps) {
   const initial = useMemo(
     () => (isBoolean(column) ? (typeof value === 'boolean' ? String(value) : '') : editableText(column, value)),
@@ -55,6 +57,19 @@ export function CellEditor({
   const issues = edited ? issuesFor(column.name, result) : initialIssues;
   const checkFailed = result && !result.ok && 'failed' in result ? result.failed : undefined;
   const json = column.type === 'JSON';
+  const [source] = useState(() => Symbol());
+  const report = useRef(onValidity);
+  report.current = onValidity;
+  const valid = fieldsValid && (json || !edited || !('error' in parsed));
+  useEffect(() => {
+    report.current?.(valid, source);
+  }, [valid, source]);
+  useEffect(
+    () => () => {
+      report.current?.(true, source);
+    },
+    [source],
+  );
 
   if (column.unknown && !editAnyway) {
     return (

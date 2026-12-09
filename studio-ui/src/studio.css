@@ -1,4 +1,5 @@
-@import 'tailwindcss';
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme) theme(reference);
 @import 'tw-animate-css';
 
 /*
@@ -40,6 +41,10 @@
 
 /* Colors after Prisma Studio: a white grid with slate lines and indigo for what is picked, navy when dark */
 :where(.lines-db-studio) {
+  --spacing: 0.25rem;
+  --studio-font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --studio-font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+
   --radius: 0.5rem;
   --background: #ffffff;
   --foreground: #1a202c;
@@ -162,12 +167,67 @@
   --color-changed-foreground: var(--changed-foreground);
   --color-added: var(--added);
   --color-removed: var(--removed);
-  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
 }
 
-@layer base {
-  :where(.lines-db-studio, .lines-db-studio *) {
-    @apply border-border outline-ring/50;
+@theme reference inline {
+  --font-sans: var(--studio-font-sans);
+  --font-mono: var(--studio-font-mono);
+}
+
+@scope (.lines-db-studio) {
+  @layer base {
+    :where(:scope, *, ::before, ::after, ::backdrop, ::file-selector-button) {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      border: 0 solid;
+      @apply border-border outline-ring/50;
+    }
+
+    :where(:scope) {
+      font-family: var(--studio-font-sans);
+      line-height: 1.5;
+      -webkit-text-size-adjust: 100%;
+      tab-size: 4;
+    }
+
+    :where(h1, h2, h3, h4, h5, h6) {
+      font-size: inherit;
+      font-weight: inherit;
+    }
+
+    :where(button, input, select, textarea) {
+      font: inherit;
+      letter-spacing: inherit;
+      color: inherit;
+      background-color: transparent;
+    }
+
+    :where(svg) {
+      display: block;
+      vertical-align: middle;
+    }
+
+    :where(a) {
+      color: inherit;
+      text-decoration: inherit;
+    }
+
+    :where(ol, ul) {
+      list-style: none;
+    }
+
+    :where(table) {
+      border-collapse: collapse;
+      text-indent: 0;
+    }
+
+    :where(code, pre) {
+      font-family: var(--studio-font-mono);
+    }
+  }
+
+  @layer utilities {
+    @tailwind utilities;
   }
 }

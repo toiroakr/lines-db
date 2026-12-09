@@ -1,10 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, cleanup, fireEvent, render as renderPlain, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render as renderPlain, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { FormField, MIN_FORM_WIDTH, NewRecordDialog, RecordDrawer, type FieldModel } from './record-form';
+import { FormField, MIN_FORM_WIDTH, RecordDrawer, type FieldModel } from './record-form';
 import type { Column, JsonValue } from '@/lib/types';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import type { ReactElement } from 'react';
+import { useEffect, type ReactElement } from 'react';
+import { createStudioClient, type TableInfo, type JsonObject } from '@lines-db/studio/client';
+import { StudioProvider, StudioNewRecordDialog, StudioAddRowButton, useStudioState } from '../entry';
 
 const render = (ui: ReactElement) => renderPlain(ui, { wrapper: TooltipProvider });
 
@@ -36,11 +38,11 @@ describe('FormField', () => {
     const model = field({ name: 'age', type: 'INTEGER' }, 30, { onValidity });
     const { rerender } = render(<FormField model={model} />);
     fireEvent.change(screen.getByRole('textbox', { name: 'age' }), { target: { value: '3a' } });
-    expect(onValidity).toHaveBeenLastCalledWith(false);
+    expect(onValidity).toHaveBeenLastCalledWith(false, expect.any(Symbol));
 
     rerender(<FormField model={{ ...model, state: 'reset' }} />);
 
-    expect(onValidity).toHaveBeenLastCalledWith(true);
+    expect(onValidity).toHaveBeenLastCalledWith(true, expect.any(Symbol));
   });
 
   it('tells the text it cannot read no longer stands once the field cannot be edited, as for a row marked deleted', () => {
@@ -51,7 +53,7 @@ describe('FormField', () => {
 
     rerender(<FormField model={{ ...model, readOnly: true }} />);
 
-    expect(onValidity).toHaveBeenLastCalledWith(true);
+    expect(onValidity).toHaveBeenLastCalledWith(true, expect.any(Symbol));
   });
 
   it('shows the value of the row again once a removal is reverted, not text it could not read before', async () => {
@@ -489,18 +491,61 @@ describe('NewRecordDialog', () => {
     references: [],
   };
   let check: unknown;
+  let table: TableInfo;
+  let dataDirs: string[] | undefined;
+
+  function ObserveAdded({ onAdd }: { onAdd: (row: JsonObject, dataDir?: string) => void }) {
+    const insert = useStudioState().changes.inserts[0];
+    useEffect(() => {
+      if (insert?.dataDir) onAdd(insert.row as JsonObject, insert.dataDir);
+      else if (insert) onAdd(insert.row as JsonObject);
+    }, [insert?.id, onAdd]);
+    return null;
+  }
+
+  async function openForm(tableInfo: TableInfo, onAdd = vi.fn(), dirs?: string[]) {
+    table = tableInfo;
+    dataDirs = dirs;
+    renderPlain(
+      <StudioProvider client={createStudioClient({ token: '' })}>
+        <StudioAddRowButton />
+        <StudioNewRecordDialog />
+        <ObserveAdded onAdd={onAdd} />
+      </StudioProvider>,
+    );
+    const button = screen.getByRole('button', { name: 'Add record' });
+    await waitFor(() => expect(button).toHaveProperty('disabled', false));
+    await userEvent.click(button);
+    await screen.findByRole('dialog');
+  }
+
   beforeEach(() => {
     check = { ok: true };
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify(check)));
+    vi.stubGlobal(
+      'EventSource',
+      class {
+        addEventListener() {}
+        close() {}
+      },
+    );
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+      const response = String(url).endsWith('/tables')
+        ? { dataDir: '/data', dataDirs, tables: [table], problems: [] }
+        : String(url).endsWith('/rows')
+          ? { rows: [], defaulted: [] }
+          : check;
+      return new Response(JSON.stringify(response));
+    });
   });
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('requires choosing a destination for a new row in a composed view', async () => {
     const onAdd = vi.fn();
-    render(<NewRecordDialog table={users} dataDirs={['/base', '/local']} open onClose={vi.fn()} onAdd={onAdd} />);
+    await openForm(users, onAdd, ['/base', '/local']);
     expect(screen.getByRole('button', { name: 'Add' })).toHaveProperty('disabled', true);
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Data directory' }), '/local');
     fireEvent.change(screen.getByRole('textbox', { name: 'id' }), { target: { value: '3' } });
@@ -511,7 +556,7 @@ describe('NewRecordDialog', () => {
 
   it('adds a row holding the fields filled in, its key among them, and none it was not given', async () => {
     const onAdd = vi.fn();
-    render(<NewRecordDialog table={users} open onClose={vi.fn()} onAdd={onAdd} />);
+    await openForm(users, onAdd);
 
     fireEvent.change(screen.getByRole('textbox', { name: 'id' }), { target: { value: '3' } });
     fireEvent.change(screen.getByRole('textbox', { name: 'name' }), { target: { value: 'Ada' } });
@@ -522,7 +567,7 @@ describe('NewRecordDialog', () => {
 
   it('adds no row while a field holds text it cannot read as its type', async () => {
     const onAdd = vi.fn();
-    render(<NewRecordDialog table={users} open onClose={vi.fn()} onAdd={onAdd} />);
+    await openForm(users, onAdd);
 
     fireEvent.change(screen.getByRole('textbox', { name: 'id' }), { target: { value: '3' } });
     fireEvent.change(screen.getByRole('textbox', { name: 'id' }), { target: { value: '3a' } });
@@ -534,7 +579,7 @@ describe('NewRecordDialog', () => {
   it('adds no row while a field inside a JSON value holds text it cannot read', async () => {
     const onAdd = vi.fn();
     const orders = { ...users, columns: [...users.columns, { name: 'meta', type: 'JSON' }] };
-    render(<NewRecordDialog table={orders} open onClose={vi.fn()} onAdd={onAdd} />);
+    await openForm(orders, onAdd);
     await userEvent.click(screen.getByRole('button', { name: 'Make meta a number' }));
 
     fireEvent.change(screen.getByRole('textbox', { name: 'meta' }), { target: { value: '3a' } });
@@ -544,7 +589,7 @@ describe('NewRecordDialog', () => {
   });
 
   it('checks the new row once however many of its fields are filled in', async () => {
-    render(<NewRecordDialog table={users} open onClose={vi.fn()} onAdd={vi.fn()} />);
+    await openForm(users);
     fireEvent.change(screen.getByRole('textbox', { name: 'id' }), { target: { value: '3' } });
     fireEvent.change(screen.getByRole('textbox', { name: 'name' }), { target: { value: 'Ada' } });
 
@@ -555,7 +600,7 @@ describe('NewRecordDialog', () => {
 
   it('leaves a field out of the row again on request', async () => {
     const onAdd = vi.fn();
-    render(<NewRecordDialog table={users} open onClose={vi.fn()} onAdd={onAdd} />);
+    await openForm(users, onAdd);
     fireEvent.change(screen.getByRole('textbox', { name: 'nick' }), { target: { value: 'A' } });
 
     await userEvent.click(screen.getByRole('button', { name: 'Remove nick' }));
@@ -569,7 +614,7 @@ describe('NewRecordDialog', () => {
       ok: false,
       issues: [{ message: 'Required', path: ['name'] }, { message: 'Too few fields' }],
     };
-    render(<NewRecordDialog table={users} open onClose={vi.fn()} onAdd={vi.fn()} />);
+    await openForm(users);
 
     expect(await screen.findByText(/name: Required/)).toBeTruthy();
     expect(screen.getByText(/row: Too few fields/)).toBeTruthy();

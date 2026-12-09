@@ -1,8 +1,16 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { App } from './App';
-import type { TableInfo } from '@/lib/types';
+import { StudioDefaultLayout, StudioProvider, hashNavigation } from './entry';
+import { createStudioClient, type TableInfo } from '@lines-db/studio/client';
+
+function App() {
+  return (
+    <StudioProvider client={createStudioClient({ token: '' })} navigation={hashNavigation}>
+      <StudioDefaultLayout />
+    </StudioProvider>
+  );
+}
 
 const users: TableInfo = {
   name: 'users',

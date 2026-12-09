@@ -1,10 +1,11 @@
 @import './studio.css';
+@import 'tailwindcss/preflight.css' layer(base);
 
 @layer base {
   html,
   body,
   #root {
-    @apply h-full;
+    height: 100%;
   }
   /*
    * Not bounced at the ends of a scroll with a mouse or trackpad: the grid and the page are panes, not a
@@ -17,6 +18,7 @@
     }
   }
   body {
-    @apply antialiased;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 }
