@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { EditorView, basicSetup } from 'codemirror';
 import { EditorState } from '@codemirror/state';
 import { javascript } from '@codemirror/lang-javascript';
@@ -6,10 +6,9 @@ import { syntaxHighlighting } from '@codemirror/language';
 import { cspNonce, highlight, theme } from '@/components/code-style';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Tabs } from 'radix-ui';
 import type { SchemaDefinition, SchemaResponse } from '@lines-db/studio/client';
-import { useStudioClient } from '@/lib/client';
 
 /** How the schema of another table is reached: where its link points, and what a plain click on it does */
 interface SchemaLinks {
@@ -47,74 +46,75 @@ export function SchemaViewer({ source, label }: { source: string; label: string 
   );
 }
 
-/** A dialog showing the schema file of a table, read when it opens */
-export function SchemaDialog({
+export type SchemaText = {
+  description?: (table: string) => string;
+  back?: (table: string) => string;
+  loading?: string;
+  definition?: string;
+  code?: string;
+  close?: string;
+};
+
+export function SchemaContent({
   table,
   file,
   backTo,
   hrefOf,
   onOpenSchema,
   onBack,
-  onClose,
+  schema,
+  tab,
+  onTabChange,
+  modal,
+  text,
 }: {
   table: string;
   file: string;
-  /** The table whose schema was open before this one, when a foreign key led here */
   backTo?: string;
-  /** Where the schema of another table opens, or undefined when it has no schema file */
-  hrefOf: (table: string) => string | undefined;
-  /** Opens the schema of another table as a new history entry, which the back button returns from */
-  onOpenSchema: (table: string) => void;
-  /** Goes back to the schema open before this one */
+  hrefOf: SchemaLinks['hrefOf'];
+  onOpenSchema: SchemaLinks['open'];
   onBack: () => void;
-  onClose: () => void;
+  schema?: SchemaResponse | { error: string };
+  tab: 'definition' | 'code';
+  onTabChange: (tab: 'definition' | 'code') => void;
+  modal?: boolean;
+  text?: SchemaText;
 }) {
-  const client = useStudioClient();
-  const [loaded, setLoaded] = useState<{ table: string; result: SchemaResponse | { error: string } }>();
-  // Not shown for another table: the render that follows a change of `table` still holds the previous result
-  const schema = loaded?.table === table ? loaded.result : undefined;
-
-  useEffect(() => {
-    let current = true;
-    client.schema(table).then(
-      (response) => current && setLoaded({ table, result: response }),
-      (error: { message?: string }) =>
-        current && setLoaded({ table, result: { error: error.message ?? 'The schema file could not be read' } }),
-    );
-    return () => {
-      current = false;
-    };
-  }, [client, table]);
-
+  const Title = modal ? DialogTitle : 'h2';
+  const Description = modal ? DialogDescription : 'p';
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
-        <div className="flex items-center gap-2">
-          {backTo && (
-            <Button
-              size="icon"
-              variant="ghost"
-              className="-ml-2 size-7"
-              aria-label={`Back to the schema of ${backTo}`}
-              title={`Back to the schema of ${backTo}`}
-              onClick={onBack}
-            >
-              <ArrowLeft />
-            </Button>
-          )}
-          <DialogTitle className="font-mono text-sm">{file}</DialogTitle>
-        </div>
-        <DialogDescription className="text-xs">The schema of {table}</DialogDescription>
-        {schema === undefined ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
-        ) : 'error' in schema ? (
-          <p className="text-sm text-destructive">{schema.error}</p>
-        ) : (
-          // Keyed by table so the tab starts at Definition again, without the dialog and its backdrop being remounted
-          <SchemaTabs key={table} schema={schema} file={file} links={{ hrefOf, open: onOpenSchema }} />
+    <>
+      <div className="flex items-center gap-2">
+        {backTo && (
+          <Button
+            size="icon"
+            variant="ghost"
+            className="-ml-2 size-7"
+            aria-label={text?.back?.(backTo) ?? `Back to the schema of ${backTo}`}
+            title={text?.back?.(backTo) ?? `Back to the schema of ${backTo}`}
+            onClick={onBack}
+          >
+            <ArrowLeft />
+          </Button>
         )}
-      </DialogContent>
-    </Dialog>
+        <Title className="font-mono text-sm">{file}</Title>
+      </div>
+      <Description className="text-xs">{text?.description?.(table) ?? `The schema of ${table}`}</Description>
+      {schema === undefined ? (
+        <p className="text-sm text-muted-foreground">{text?.loading ?? 'Loading…'}</p>
+      ) : 'error' in schema ? (
+        <p className="text-sm text-destructive">{schema.error}</p>
+      ) : (
+        <SchemaTabs
+          schema={schema}
+          file={file}
+          links={{ hrefOf, open: onOpenSchema }}
+          text={text}
+          tab={tab}
+          onTabChange={onTabChange}
+        />
+      )}
+    </>
   );
 }
 
@@ -122,16 +122,36 @@ const tabTrigger =
   'border-b-2 border-transparent px-3 py-1.5 text-sm text-muted-foreground data-[state=active]:border-foreground data-[state=active]:text-foreground';
 
 /** The declared definition first and the code as the file holds it second; only the code for a table not loaded */
-function SchemaTabs({ schema, file, links }: { schema: SchemaResponse; file: string; links: SchemaLinks }) {
+function SchemaTabs({
+  schema,
+  file,
+  links,
+  text,
+  tab,
+  onTabChange,
+}: {
+  schema: SchemaResponse;
+  file: string;
+  links: SchemaLinks;
+  text?: SchemaText;
+  tab: 'definition' | 'code';
+  onTabChange: (tab: 'definition' | 'code') => void;
+}) {
   if (!schema.definition) return <SchemaViewer source={schema.source} label={file} />;
   return (
-    <Tabs.Root defaultValue="definition" className="grid grid-cols-[minmax(0,1fr)] gap-3">
+    <Tabs.Root
+      value={tab}
+      onValueChange={(value) => {
+        if (value === 'definition' || value === 'code') onTabChange(value);
+      }}
+      className="grid grid-cols-[minmax(0,1fr)] gap-3"
+    >
       <Tabs.List className="flex border-b">
         <Tabs.Trigger value="definition" className={tabTrigger}>
-          Definition
+          {text?.definition ?? 'Definition'}
         </Tabs.Trigger>
         <Tabs.Trigger value="code" className={tabTrigger}>
-          Code
+          {text?.code ?? 'Code'}
         </Tabs.Trigger>
       </Tabs.List>
       <Tabs.Content value="definition" className="max-h-[70vh] overflow-auto">

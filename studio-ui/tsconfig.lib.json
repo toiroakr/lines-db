@@ -8,5 +8,5 @@
     "rootDir": "src",
     "paths": { "@/*": ["./src/*"], "@lines-db/studio/client": ["../studio/dist/client.d.mts"] }
   },
-  "include": ["src/Studio.tsx"]
+  "include": ["src/entry.ts"]
 }

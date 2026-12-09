@@ -13,8 +13,10 @@ export function PopoverContent({
   sideOffset = 4,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Content>) {
+  const { container, scoped } = useScope();
+  if (scoped && !container) return null;
   return (
-    <PopoverPrimitive.Portal container={useScope().container}>
+    <PopoverPrimitive.Portal container={container}>
       <PopoverPrimitive.Content
         data-slot="popover-content"
         align={align}

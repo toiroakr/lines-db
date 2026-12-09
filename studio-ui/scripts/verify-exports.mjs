@@ -1,0 +1,139 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { JSDOM } from 'jsdom';
+import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
+import * as ui from '@lines-db/studio/ui';
+
+const runtime = [
+  'StudioProvider',
+  'StudioDefaultLayout',
+  'StudioTableList',
+  'StudioTableSearch',
+  'StudioSidebarToggle',
+  'StudioSidebar',
+  'StudioTableTitle',
+  'StudioRowCount',
+  'StudioRowFilter',
+  'StudioViewSwitch',
+  'StudioSchemaButton',
+  'StudioReloadButton',
+  'StudioAddRowButton',
+  'StudioDeleteSelectedButton',
+  'StudioSaveBar',
+  'StudioSaveButton',
+  'StudioDiscardButton',
+  'StudioDataGrid',
+  'StudioRowFormToggle',
+  'StudioRowForm',
+  'StudioNotifications',
+  'StudioThemeToggle',
+  'StudioSchemaDialog',
+  'StudioSchemaPanel',
+  'StudioNewRecordDialog',
+  'StudioNewRecordForm',
+  'useStudioState',
+  'useStudioActions',
+  'useStudioRowForm',
+  'useStudioNewRecord',
+  'useStudioCell',
+  'useStudioTheme',
+  'hashNavigation',
+];
+
+const types = [
+  'StudioProviderProps',
+  'Navigation',
+  'Place',
+  'PlaceState',
+  'StudioState',
+  'StudioActions',
+  'RowRef',
+  'StudioActionResult',
+  'StudioRowFormModel',
+  'StudioNewRecordModel',
+  'StudioCellModel',
+  'StudioThemeModel',
+  'StudioCapabilities',
+  'StudioChanges',
+  'StudioRow',
+  'StudioButtonProps',
+  'StudioConditionalButtonProps',
+  'StudioSearchProps',
+  'StudioSearchText',
+  'StudioTableListText',
+  'StudioDataGridProps',
+  'StudioNewRecordText',
+  'StudioButtonText',
+  'StudioDraft',
+  'StudioEmptyReason',
+  'StudioNotice',
+  'StudioPartProps',
+  'StudioRowCounts',
+  'StudioStatus',
+  'StudioVisibility',
+  'Theme',
+  'ValueView',
+  'FieldModel',
+  'FieldState',
+  'RowFormText',
+  'SchemaText',
+];
+assert.deepEqual(Object.keys(ui).sort(), [...runtime].sort());
+
+const importer = fileURLToPath(new URL('./package-consumer.ts', import.meta.url));
+const options = {
+  module: ts.ModuleKind.ESNext,
+  moduleResolution: ts.ModuleResolutionKind.Bundler,
+  target: ts.ScriptTarget.ES2022,
+  strict: true,
+  paths: { react: [fileURLToPath(new URL('../node_modules/@types/react/index.d.ts', import.meta.url))] },
+  noEmit: true,
+};
+const resolved = ts.resolveModuleName('@lines-db/studio/ui', importer, options, ts.sys).resolvedModule;
+assert.ok(resolved?.resolvedFileName.endsWith('/ui-lib/types/entry.d.ts'));
+const program = ts.createProgram([resolved.resolvedFileName], options);
+const diagnostics = ts.getPreEmitDiagnostics(program);
+assert.equal(
+  diagnostics.length,
+  0,
+  ts.formatDiagnosticsWithColorAndContext(diagnostics, {
+    getCanonicalFileName: (file) => file,
+    getCurrentDirectory: ts.sys.getCurrentDirectory,
+    getNewLine: () => '\n',
+  }),
+);
+
+const checker = program.getTypeChecker();
+const entry = checker.getSymbolAtLocation(program.getSourceFile(resolved.resolvedFileName));
+const exports = new Map(checker.getExportsOfModule(entry).map((symbol) => [symbol.name, symbol]));
+for (const name of [...runtime, ...types]) {
+  assert.ok(exports.has(name), `Missing declaration export: ${name}`);
+}
+for (const name of ['Studio', 'StudioProps']) {
+  assert.ok(!exports.has(name), `Unexpected declaration export: ${name}`);
+}
+console.log('Verified Studio UI JavaScript and declaration exports');
+
+const dom = new JSDOM(`
+  <article id="outside"><h1>Host heading</h1><button>Host button</button><div class="hidden">Host content</div></article>
+  <article class="lines-db-studio" id="inside"><h1>Studio heading</h1><button>Studio button</button><div class="hidden">Studio content</div></article>
+`);
+const { document, getComputedStyle } = dom.window;
+const stylesOf = (scope) => {
+  const heading = getComputedStyle(document.querySelector(`${scope} h1`));
+  const button = getComputedStyle(document.querySelector(`${scope} button`));
+  const utility = getComputedStyle(document.querySelector(`${scope} .hidden`));
+  return [heading.fontWeight, heading.marginBlockStart, button.borderStyle, button.backgroundColor, utility.display];
+};
+const outside = stylesOf('#outside');
+const stylesheet = document.createElement('style');
+stylesheet.textContent = readFileSync(new URL(import.meta.resolve('@lines-db/studio/ui/style.css')), 'utf8');
+document.head.append(stylesheet);
+assert.deepEqual(stylesOf('#outside'), outside);
+assert.equal(stylesOf('#inside')[0], '400');
+assert.equal(stylesOf('#inside')[2], 'solid');
+assert.equal(stylesOf('#inside')[4], 'none');
+assert.equal(getComputedStyle(document.querySelector('#inside')).boxSizing, 'border-box');
+dom.window.close();
+console.log('Verified Studio stylesheet scope');

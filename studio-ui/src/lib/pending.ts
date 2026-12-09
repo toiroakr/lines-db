@@ -1,10 +1,10 @@
 import type { Batch } from '@lines-db/studio/client';
-import type { JsonObject, JsonValue } from './types';
+import type { JsonObject, JsonValue } from './types.js';
 
 export type { Batch };
 
 /** An edited row's set values and the fields it hands back to the schema */
-interface RowEdit {
+export interface RowEdit {
   key: JsonValue;
   changes: JsonObject;
   reset: string[];

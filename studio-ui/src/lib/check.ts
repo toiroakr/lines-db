@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Batch, CheckResult } from '@lines-db/studio/client';
 import type { Issue } from './types';
 import { useStudioClient } from './client';
@@ -38,31 +38,27 @@ export function issuesFor(field: string, result: CheckResult | undefined): Issue
  */
 export function useLiveCheck(table: string, batch: Batch | undefined): { result?: CheckResult; checking: boolean } {
   const client = useStudioClient();
-  const [result, setResult] = useState<CheckResult>();
-  const [checking, setChecking] = useState(false);
+  const [completed, setCompleted] = useState<{
+    client: typeof client;
+    table: string;
+    serialized: string;
+    result: CheckResult;
+  }>();
   const serialized = batch ? JSON.stringify(batch) : undefined;
-  const latest = useRef(0);
 
   useEffect(() => {
-    setResult(undefined);
-    const id = ++latest.current;
-    setChecking(Boolean(serialized));
+    setCompleted(undefined);
     if (!serialized) return;
     const controller = new AbortController();
+    const finish = (result: CheckResult) => {
+      if (!controller.signal.aborted) setCompleted({ client, table, serialized, result });
+    };
     const timer = setTimeout(() => {
       client
         .check(table, JSON.parse(serialized) as Batch, controller.signal)
-        .then((answer) => {
-          if (id === latest.current && !controller.signal.aborted) setResult(answer);
-        })
-        .catch((error: unknown) => {
-          if (id === latest.current && !controller.signal.aborted) {
-            setResult({ ok: false, failed: error instanceof Error ? error.message : String(error) });
-          }
-        })
-        .finally(() => {
-          if (id === latest.current) setChecking(false);
-        });
+        .then(finish, (error: unknown) =>
+          finish({ ok: false, failed: error instanceof Error ? error.message : String(error) }),
+        );
     }, 300);
     return () => {
       clearTimeout(timer);
@@ -70,5 +66,9 @@ export function useLiveCheck(table: string, batch: Batch | undefined): { result?
     };
   }, [client, table, serialized]);
 
-  return { result, checking };
+  const result =
+    completed?.client === client && completed.table === table && completed.serialized === serialized
+      ? completed.result
+      : undefined;
+  return { result, checking: Boolean(serialized && !result) };
 }

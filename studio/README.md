@@ -19,11 +19,11 @@ A table needs a primary key with a value on every row to be editable. Studio use
 
 ## Edit and save
 
-Select a table to see its rows and columns. The row form beside the grid edits all fields of a record. Open it from the button on the right of the header, and drag its edge to resize it. While the form is open, click a row to select it or double-click a cell to edit it. When the form is hidden, double-click a row to open it. Foreign key fields link to the referenced row.
+Select a table to see its rows and columns. The row form beside the grid edits all fields of a record. Open it from the button on the right of the toolbar, and drag its edge to resize it. While the form is open, click a row to select it or double-click a cell to edit it. When the form is hidden, double-click a row to open it. Foreign key fields link to the referenced row.
 
 Use **Add record** to create a row, or select rows to delete them. The dialog includes the primary key and checks the whole row as you enter values. Empty fields are omitted so the schema can fill them in.
 
-Edits, additions, and deletions remain pending until **Save N changes** writes them in one transaction. **Discard** removes the pending changes. If validation fails, Studio shows the errors and keeps the edits for correction. A normal save rewrites the table's JSONL file, so formatting on unchanged lines can also change.
+Edits, additions, and deletions remain pending until **Save N changes** in the footer writes them in one transaction. **Discard** removes the pending changes. If validation fails, Studio shows the errors and keeps the edits for correction. A normal save rewrites the table's JSONL file, so formatting on unchanged lines can also change.
 
 ### Fields and JSON values
 
@@ -49,7 +49,7 @@ Adding and deleting rows is disabled while the table has validation errors. Unkn
 
 Studio reads declared columns from the schema's Standard Schema `types` using the TypeScript installed in the project. It supports the compiler API in TypeScript 5 and 6 and the Corsa API in TypeScript 7.1 and later. If TypeScript is unavailable or the schema does not declare types, Studio infers columns from the rows and labels them accordingly.
 
-The **Code** tab shows the schema file as stored on disk, with syntax highlighting. Tables with invalid rows show only the code. The header also lets you choose system, light, or dark colors.
+The **Code** tab shows the schema file as stored on disk, with syntax highlighting. Tables with invalid rows show only the code. The theme control below the grid lets you choose system, light, or dark colors.
 
 ## Shared schemas and data sets
 
@@ -115,40 +115,170 @@ await studio.close();
 - `requestHeaders` are sent by the page with every API request except the live-reload stream, for a host that checks them before passing a request on. The stream is requested by an event source, which cannot send headers, so the host has to let `GET /api/events` through without them. The values are written into the page, so they are not secrets from anyone who can load it.
 - A write is rejected when its `Origin` header is present and is not the origin of the request URL. A request without `Origin` passes this check, and a write still needs the token and `application/json`.
 
-## Show the studio in your own React page
+## Embed Studio in a React page
 
-The page the handler serves is made of two parts you can use apart: a typed client for its API, and the page itself as a React component. Use the component to put the studio inside a page of your own and change what you need of it, or the client alone to build a page of your own.
+Use `StudioProvider` with the typed client from `@lines-db/studio/client`. Mount `StudioDefaultLayout` for the layout served by the CLI. Import the stylesheet once and give the Studio container a height.
 
 ```tsx
 import { adoptPage, createStudioClient } from '@lines-db/studio/client';
-import { Studio } from '@lines-db/studio/ui';
+import { StudioDefaultLayout, StudioProvider } from '@lines-db/studio/ui';
 import '@lines-db/studio/ui/style.css';
 
-// Serve your page with `<meta name="studio-token" content={studio.token}>` in its head, and read it back here
 const { token, headers } = adoptPage();
 const client = createStudioClient({ token, headers, baseUrl: '/seed/' });
 
-// `MyTitle` and `DatasetSelect` are components of your own
 export function SeedStudio() {
   return (
-    <Studio
-      client={client}
-      renderTitle={(table) => <MyTitle name={table?.name} rows={table?.shown} />}
-      headerEnd={<DatasetSelect />}
-      hide={{ themeToggle: true }}
-    />
+    <StudioProvider client={client} style={{ height: '80vh' }}>
+      <StudioDefaultLayout />
+    </StudioProvider>
   );
 }
 ```
 
-- `baseUrl` is where the handler is mounted (`/seed` and `/seed/` are the same). It defaults to the address the page was served from.
-- Create the client once and pass the same one on every render. A different client resets the studio: unsaved edits are dropped and the tables are loaded again.
-- The studio keeps the table and the schema it shows to itself, so the address bar and history of your page are left alone. Pass `navigation` to keep them elsewhere, the same one on every render (a different one resets the studio, as a different client does): `hashNavigation` (from `@lines-db/studio/ui`) uses the `#table` of the address, as the page the handler serves does.
-- `renderTitle` replaces the table name and row count at the start of the header. It is told the open table's `name`, `rowCount` and how many rows are `shown`, or nothing when there are no tables.
-- `headerEnd` is shown after the studio's own controls at the end of the header. `hide.themeToggle` removes the theme button, for a host that decides the theme.
-- Colors are CSS variables (`--background`, `--foreground`, `--card`, `--primary`, `--border` and the like, the names the Tailor Platform's AppShell uses; the full list is in `studio-ui/src/studio.css`). The defaults sit under `:where(.lines-db-studio)`, so any rule of yours beats them whatever the order. The studio puts itself in a `.lines-db-studio` element and marks only that: the theme button sets `data-theme` on it and remembers the choice in `localStorage` under its own key, and `color-scheme` is set on it, not on `<html>`. A `dark` or `light` class on `<html>` or on any ancestor of the studio, or `data-theme="dark"` or `"light"`, picks the colors until the button is used; with none, the studio follows the system. Dialogs and tooltips are put inside that element too.
-- The style sheet holds Tailwind's base styles and the studio's utilities, and leaves `html`, `body` and the page size to you. The base styles are not limited to the studio: they also reset the elements of your page that you do not style yourself (headings become 16px with normal weight, buttons lose their background and border), so give those the styles you want. Give the component a parent with a height.
-- `react` and `react-dom` are peer dependencies of `@lines-db/studio/ui`, and the component uses the `@lines-db/studio/client` your page has.
-- `createStudioClient` has `tables`, `schema`, `rows`, `save`, `check` and `onChange`, with the response types exported next to it. It reads the token again on every request when given a function, and sends `headers` with each one. `onChange` is the exception: an event source cannot send headers, so it carries the token in the address, read once when it opens, and the browser reconnects with that same one.
+- `adoptPage()` reads the Studio token and request headers from the page's metadata. Use the handler's mount path as `baseUrl`. It defaults to the current page's directory.
+- Keep the client and any supplied `navigation` object stable across renders. Replacing either resets the editing session and loads the tables again.
+- The default navigation is local to the Provider. Pass `navigation={hashNavigation}` to use the browser hash and history, as the CLI does.
+- React and React DOM are peer dependencies. The client can also be used independently. Its `onChange` stream sends the token in its URL because browser event sources cannot send custom headers.
+
+### Compose a two-row header
+
+Use the table toolbar for the title, row count, Schema, value view, and reload. The row toolbar contains the filter and row operations, with the row-form toggle at its right edge.
+
+```tsx
+import {
+  StudioProvider,
+  StudioTableSearch,
+  StudioTableList,
+  StudioTableTitle,
+  StudioRowCount,
+  StudioSchemaButton,
+  StudioViewSwitch,
+  StudioReloadButton,
+  StudioRowFilter,
+  StudioAddRowButton,
+  StudioDeleteSelectedButton,
+  StudioRowFormToggle,
+  StudioNotifications,
+  StudioSaveBar,
+  StudioDataGrid,
+  StudioRowForm,
+  StudioThemeToggle,
+  StudioSchemaDialog,
+  StudioNewRecordDialog,
+} from '@lines-db/studio/ui';
+import type { StudioClient } from '@lines-db/studio/client';
+import '@lines-db/studio/ui/style.css';
+
+function HostStudio({ client }: { client: StudioClient }) {
+  return (
+    <StudioProvider client={client} className="host-studio">
+      <div className="host-shell">
+        <aside className="host-tables">
+          <StudioTableSearch />
+          <StudioTableList />
+        </aside>
+        <main className="host-workspace">
+          <header>
+            <div className="host-table-toolbar">
+              <StudioTableTitle />
+              <StudioRowCount />
+              <StudioSchemaButton />
+              <StudioViewSwitch />
+              <StudioReloadButton />
+            </div>
+            <div className="host-row-toolbar">
+              <StudioRowFilter />
+              <StudioAddRowButton />
+              <StudioDeleteSelectedButton />
+              <StudioRowFormToggle className="host-form-toggle" />
+            </div>
+          </header>
+          <StudioNotifications />
+          <div className="host-workbench">
+            <StudioDataGrid />
+            <StudioRowForm presentation="inline" />
+          </div>
+          <footer className="host-footer">
+            <StudioSaveBar />
+            <StudioThemeToggle />
+          </footer>
+        </main>
+      </div>
+      <StudioSchemaDialog />
+      <StudioNewRecordDialog />
+    </StudioProvider>
+  );
+}
+```
+
+```css
+.host-studio {
+  height: 80vh;
+}
+
+.host-shell {
+  display: grid;
+  grid-template-columns: minmax(10rem, 15rem) minmax(0, 1fr);
+  height: 100%;
+}
+
+.host-tables,
+.host-workspace {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.host-table-toolbar,
+.host-row-toolbar,
+.host-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+}
+
+.host-form-toggle {
+  margin-inline-start: auto;
+}
+
+.host-workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.host-workbench [data-studio-part='row-form'] {
+  width: min(22rem, 35vw);
+}
+```
+
+Mount `StudioSchemaDialog` or `StudioSchemaPanel` to display the schema opened by `StudioSchemaButton`. Mount `StudioNewRecordDialog` or `StudioNewRecordForm` for the draft opened by `StudioAddRowButton`. Use one of each modal per Provider. The inline row form follows the same toggle and selected row as the drawer.
+
+### Customize the UI
+
+Each part accepts `className` and `style` on its root. Buttons with a `text` prop use `label`, `ariaLabel`, and `tooltip`. Conditional controls such as the schema button, value switch, and delete button accept `visibility="always"` to render a disabled control when unavailable. Format counts with `StudioRowCount` and `StudioDeleteSelectedButton`'s `format` props. Pass children to `StudioSaveBar` to replace its actions.
+
+Use `StudioDataGrid.renderEmpty`, `StudioRowForm.renderEmpty`, and `StudioNotifications.renderNotice` to customize those regions. To replace the grid yourself, read `status` and `emptyReason` from `useStudioState()`. The empty reasons are `no-tables`, `empty-table`, and `no-matches`.
+
+`useStudioState()` exposes the table, counts, rows, pending changes, validation, and capabilities. `visibleRows` and the visible count reflect the filter on stored rows. Pending inserts are in `changes.inserts`. Read a row's `ref` from the current model and pass it to `useStudioActions()` or `useStudioCell()`. A stored reference becomes stale after a reload or save and edits using it are rejected. Operations report success with `{ ok: true }` or refusal with `{ ok: false, reason }`.
+
+`useStudioRowForm()` and `useStudioNewRecord()` expose their fields, drafts, and validation. `useStudioCell(ref, column)` exposes display and editing values, changes, and live validation for custom cell editors. Call its `setInputValidity(false)` while an input cannot be parsed and `setInputValidity(true)` once it can. The hook removes its registration when the editor unmounts or changes target. `useStudioTheme()` reads, sets, or cycles the Provider's theme.
+
+The stylesheet scopes the base rules and utilities to `.lines-db-studio`. Theme colors can be overridden on that element with variables such as `--background`, `--foreground`, `--primary`, and `--border`. The Provider applies `data-theme` for explicit light or dark choices and sets its own `color-scheme`. Dialogs and tooltips render inside the Provider.
+
+Use `data-studio-part` to distinguish styling targets such as `row-filter`, `row-filter-input`, `data-grid`, `row-form`, `schema-dialog`, and `dialog-backdrop`. The grid and view switch expose `data-view`. The sidebar and row-form toggles expose `data-state="open"` or `data-state="closed"`.
+
+### Migrate from Studio 0.16
+
+1. Replace `<Studio client={client} />` with `<StudioProvider client={client}><StudioDefaultLayout /></StudioProvider>` or compose the parts as shown above. Move `navigation` to the Provider.
+2. Replace `StudioProps` with `StudioProviderProps` in wrappers. Supply the layout as the Provider's children.
+3. Replace `renderTitle` with a component that reads `table` and `rowCounts` from `useStudioState()`. Place controls previously passed through `headerEnd` in your JSX. To replace `hide.themeToggle`, omit `StudioThemeToggle` from your layout or add a custom control that calls `useStudioTheme()`.
+4. Update snapshots, position-dependent tests, and CSS selectors for the split heading and toolbar, the new action order, and the save and theme controls below the grid. The CLI uses the same layout.
+5. Add host styles for elements outside Studio that previously relied on the Studio stylesheet. Style Studio with part props, the documented attributes, and CSS variables.
 
 TypeScript schema files require a loader such as `amaro/transform`. The lines-db CLI registers it automatically. When starting from code, register a loader before loading the schemas.
