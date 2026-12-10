@@ -1,5 +1,11 @@
 # @toiroakr/lines-db
 
+## 0.19.6
+
+### Patch Changes
+
+- 3935efb: fix(deps): update loculus
+
 ## 0.19.5
 
 ### Patch Changes
