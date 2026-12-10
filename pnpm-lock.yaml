@@ -325,8 +325,8 @@ snapshots:
 					"version": "1.3.0",
 				},
 				"loculus": {
-					"specifier": "^0.4.2",
-					"version": "0.4.2",
+					"specifier": "^0.4.3",
+					"version": "0.4.3",
 				},
 				"zod": {
 					"specifier": "^4.6.7",
@@ -335,8 +335,8 @@ snapshots:
 			},
 			"devDependencies": {
 				"@loculus/rolldown": {
-					"specifier": "^0.3.2",
-					"version": "0.3.2",
+					"specifier": "^0.3.3",
+					"version": "0.3.3",
 				},
 				"@types/node": {
 					"specifier": "^26.6.11",
@@ -1418,13 +1418,13 @@ snapshots:
 			},
 		},
 
-		"@loculus/rolldown@0.3.2": {
-			"integrity": "sha512-Tz7Bc/HlvjvUHgI9iqE8q85hIThW0dhZPxoF7+sjceMwo0iL2Xp9AqylUA6tb23nTTykIldg/v/KLf4enOAwOw==",
+		"@loculus/rolldown@0.3.3": {
+			"integrity": "sha512-Nic0ujm8b2Vzbr4YYIrL/H2SGdx6RbvNFdhKtuatu/JQJwFMejSm7Aaaye41aeF15JqmgkyknJ0z75JOFdtUQA==",
 			"engines": {"node": ">=22.18.0"},
 			"peerDependencies": {
 				"loculus": {
-					"specifier": "^0.4.2",
-					"version": "0.4.2",
+					"specifier": "^0.4.3",
+					"version": "0.4.3",
 				},
 				"rolldown": {
 					"specifier": ">=1.2.13 <2",
@@ -2394,7 +2394,7 @@ snapshots:
 				},
 				"loculus": {
 					"specifier": "^0.4.0",
-					"version": "0.4.2",
+					"version": "0.4.3",
 				},
 			},
 			"dependencies": {
@@ -5831,8 +5831,8 @@ snapshots:
 			},
 		},
 
-		"loculus@0.4.2": {
-			"integrity": "sha512-mBDhrnAAK1dShvHT8Co+0D9ijeeN0fI74SHakNYjvhJy+Qt5t3QK3TNTxH/zpeZTsq1C9ggO1j8pK3TUU8zJWg==",
+		"loculus@0.4.3": {
+			"integrity": "sha512-A2ooCWy1mLqrk57zplSnXw+SJpyEqY57KNyQ5B8BvvU0VFUuPop5PSIt6Qeu97rCmrV1UcKzeS90i5y0LApQWA==",
 			"engines": {"node": ">=22.18.0"},
 		},
 
