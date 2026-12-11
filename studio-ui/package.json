@@ -32,7 +32,7 @@
     "jsdom": "^31.0.1",
     "jsonc-parser": "^3.3.1",
     "lucide-react": "^1.88.0",
-    "radix-ui": "^1.8.3",
+    "radix-ui": "^1.8.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwind-merge": "^3.7.3",
