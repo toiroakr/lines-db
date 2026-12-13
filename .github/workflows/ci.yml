@@ -112,7 +112,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '26.14.0'
+          node-version: '26.15.0'
           # pnpm's global virtual store (pnpm-workspace.yaml: enableGlobalVirtualStore) uses NTFS
           # junctions/hardlinks that don't round-trip through tar on Windows, corrupting the cache
           # archive on save and causing every restore to fail installing with
