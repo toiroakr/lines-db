@@ -273,7 +273,43 @@ Use `StudioDataGrid.renderEmpty`, `StudioRowForm.renderEmpty`, and `StudioNotifi
 
 The stylesheet scopes the base rules and utilities to `.lines-db-studio`. Theme colors can be overridden on that element with variables such as `--background`, `--foreground`, `--primary`, and `--border`. The Provider applies `data-theme` for explicit light or dark choices and sets its own `color-scheme`. Dialogs and tooltips render inside the Provider.
 
-Use `data-studio-part` to distinguish styling targets such as `row-filter`, `row-filter-input`, `data-grid`, `row-form`, `schema-dialog`, and `dialog-backdrop`. The grid and view switch expose `data-view`. The sidebar and row-form toggles expose `data-state="open"` or `data-state="closed"`.
+Use `data-studio-part` to distinguish styling targets. The grid and view switch expose `data-view`. The sidebar and row-form toggles expose `data-state="open"` or `data-state="closed"`. These are the parts, so a host never has to select by the classes inside Studio, which change between versions:
+
+| `data-studio-part`                                                                                                                | Element                                                                                                                                                                           |
+| --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `default-layout`, `sidebar`, `table-list`                                                                                         | The default layout, the sidebar, and its list of tables                                                                                                                           |
+| `table-title`, `row-count`                                                                                                        | The name of the table and its count of rows                                                                                                                                       |
+| `column-name`, `column-type`                                                                                                      | The name and the type of a column in the header of the grid                                                                                                                       |
+| `data-grid`                                                                                                                       | The grid                                                                                                                                                                          |
+| `row-form`                                                                                                                        | The form of the selected row                                                                                                                                                      |
+| `field-name`, `field-type`, `field-reference`                                                                                     | The name and the type of a field in the form, and the link to the row it refers to                                                                                                |
+| `badge`                                                                                                                           | Every small label except the count of rows, which is `row-count`. `data-kind` says which: `default`, `not-in-schema`, `file-only`, `made-by-schema`, `field-type`, `in`, or `out` |
+| `row-filter`, `row-filter-input`, `table-search`, `table-search-input`, `view-switch`                                             | The row filter, the search of the table list, their inputs, and the switch between Input, Output, and Both                                                                        |
+| `schema-button`, `reload-button`, `add-row-button`, `delete-selected-button`, `row-form-toggle`, `sidebar-toggle`, `theme-toggle` | The buttons                                                                                                                                                                       |
+| `save-bar`, `save-button`, `discard-button`                                                                                       | The bar of unsaved changes and its buttons                                                                                                                                        |
+| `schema-panel`, `schema-dialog`, `new-record-form`, `new-record-dialog`, `dialog-backdrop`, `notifications`                       | The schema and the new record, in a panel or a dialog, the backdrop, and the notices                                                                                              |
+
+The sizes of text are variables on `.lines-db-studio`. Set them on that element to change them, with a rule such as `.lines-db-studio { --studio-text-meta: 0.75rem }` or with the `className` or `style` of `StudioProvider`. A value set on an element around it does not apply, because Studio declares its own on `.lines-db-studio`:
+
+| Variable              | Default     | What it sizes                                                                                       |
+| --------------------- | ----------- | --------------------------------------------------------------------------------------------------- |
+| `--studio-text-meta`  | `0.6875rem` | Small labels: the type of a column or field, badges, the link to a referenced row, paths, and notes |
+| `--studio-text-body`  | `0.875rem`  | Running text: the grid, the table list, notices, and empty states (it is Tailwind's `--text-sm`)    |
+| `--studio-text-title` | `0.875rem`  | The titles of the sidebar, the table, the form, and a dialog                                        |
+
+Field names and the text of fields use a fixed `0.75rem` that no variable changes.
+
+```css
+.lines-db-studio {
+  --studio-text-meta: 0.75rem;
+}
+
+/* Tell a type from its name by the case and the color, not the size alone */
+.lines-db-studio [data-studio-part='column-type'] {
+  text-transform: none;
+  color: var(--foreground);
+}
+```
 
 ### Migrate from Studio 0.16
 

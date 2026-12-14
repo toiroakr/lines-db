@@ -3,7 +3,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const badgeVariants = cva(
-  'inline-flex items-center gap-1 rounded-md border px-1.5 py-px text-[10px] font-medium whitespace-nowrap [&>svg]:size-3',
+  'inline-flex items-center gap-1 rounded-md border px-1.5 py-px text-(length:--studio-text-meta) font-medium whitespace-nowrap [&>svg]:size-3',
   {
     variants: {
       variant: {
@@ -16,10 +16,22 @@ const badgeVariants = cva(
   },
 );
 
+export type BadgeKind = 'default' | 'not-in-schema' | 'file-only' | 'made-by-schema' | 'field-type' | 'in' | 'out';
+
+/** `kind` says what the badge is for, so a host can restyle one badge without the classes inside it */
 export function Badge({
   className,
   variant,
+  kind,
   ...props
-}: React.ComponentProps<'span'> & VariantProps<typeof badgeVariants>) {
-  return <span data-slot="badge" className={cn(badgeVariants({ variant }), className)} {...props} />;
+}: React.ComponentProps<'span'> & VariantProps<typeof badgeVariants> & { kind?: BadgeKind }) {
+  return (
+    <span
+      data-slot="badge"
+      data-studio-part="badge"
+      data-kind={kind}
+      className={cn(badgeVariants({ variant }), className)}
+      {...props}
+    />
+  );
 }

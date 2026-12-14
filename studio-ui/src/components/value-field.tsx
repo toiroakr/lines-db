@@ -222,7 +222,7 @@ function NullValue({ path, issues, readOnly, onMake }: ValueFieldProps & { onMak
               key={choice.name}
               type="button"
               aria-label={`Make ${name} ${choice.name}`}
-              className="rounded border px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground hover:text-foreground"
+              className="rounded border px-1.5 py-0.5 font-mono text-(length:--studio-text-meta) text-muted-foreground hover:text-foreground"
               onClick={() => onMake(choice.value)}
             >
               {choice.text}
@@ -340,7 +340,7 @@ function Block(props: ValueFieldProps & { shape: 'map' | 'list'; onReshape: () =
           {entries.map(([key, item]) => (
             <div key={shape === 'list' ? ids.current[key as number] : key} className="grid min-w-0 gap-1">
               <div className="flex min-h-4 items-center gap-1">
-                <span className="font-mono text-[11px] text-muted-foreground">{key}</span>
+                <span className="font-mono text-(length:--studio-text-meta) text-muted-foreground">{key}</span>
                 {!readOnly && canRemove(key) && (
                   <button
                     type="button"
@@ -389,7 +389,7 @@ function Block(props: ValueFieldProps & { shape: 'map' | 'list'; onReshape: () =
               <button
                 type="button"
                 aria-label={shape === 'list' ? `Add an item to ${name}` : `Add a key to ${name}`}
-                className="flex items-center gap-1 justify-self-start text-[11px] text-muted-foreground hover:text-foreground"
+                className="flex items-center gap-1 justify-self-start text-(length:--studio-text-meta) text-muted-foreground hover:text-foreground"
                 onClick={() => {
                   if (shape !== 'list') return setNewKey('');
                   ids.current = [...ids.current, nextId.current++];

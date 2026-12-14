@@ -41,6 +41,11 @@
 
 /* Colors after Prisma Studio: a white grid with slate lines and indigo for what is picked, navy when dark */
 :where(.lines-db-studio) {
+  /* The sizes of text a host may change: small labels, running text, and the titles of a table, a form and a dialog */
+  --studio-text-meta: 0.6875rem;
+  --studio-text-body: 0.875rem;
+  --studio-text-title: 0.875rem;
+  --text-sm: var(--studio-text-body);
   --spacing: 0.25rem;
   --studio-font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --studio-font-mono: ui-monospace, 'SF Mono', Menlo, monospace;

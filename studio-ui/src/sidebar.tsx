@@ -116,7 +116,9 @@ export function StudioSidebar({
       >
         <div className="flex h-12 items-center gap-2 border-b px-4">
           <Database className="size-4 text-muted-foreground" />
-          <span className="text-sm font-semibold tracking-tight">{text?.title ?? 'lines-db studio'}</span>
+          <span className="text-(length:--studio-text-title) font-semibold tracking-tight">
+            {text?.title ?? 'lines-db studio'}
+          </span>
           <StudioSidebarToggle
             target="desktop"
             className={cn('ml-auto', responsive && 'hidden md:inline-flex')}
