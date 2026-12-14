@@ -156,6 +156,12 @@ describe('the font sizes a host can change', () => {
     }
   });
 
+  it('keeps the defaults in a layer below utilities, so a Tailwind class given to StudioProvider can change them', () => {
+    expect(css).toMatch(
+      /@layer base\s*\{\s*:where\(\.lines-db-studio\)\s*\{[^}]*--studio-text-meta:[^}]*--studio-text-body:[^}]*--studio-text-title:/,
+    );
+  });
+
   it('passes the size of body text through the variable, as Tailwind reads it for every text-sm', () => {
     expect(css).toMatch(/--text-sm:\s*var\(--studio-text-body\)/);
   });
