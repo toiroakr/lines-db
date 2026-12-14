@@ -24,7 +24,7 @@ export function CopyPath({ path }: { path: string }) {
         type="button"
         onClick={() => void copy()}
         aria-label={`Copy ${path}`}
-        className="group flex w-full min-w-0 items-center gap-1.5 border-t px-4 py-2 text-left font-mono text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground"
+        className="group flex w-full min-w-0 items-center gap-1.5 border-t px-4 py-2 text-left font-mono text-(length:--studio-text-meta) text-muted-foreground hover:bg-accent hover:text-foreground"
       >
         {copied ? (
           <span className={copied === 'copied' ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'}>

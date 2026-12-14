@@ -97,7 +97,7 @@ export function SchemaContent({
             <ArrowLeft />
           </Button>
         )}
-        <Title className="font-mono text-sm">{file}</Title>
+        <Title className="font-mono text-(length:--studio-text-title)">{file}</Title>
       </div>
       <Description className="text-xs">{text?.description?.(table) ?? `The schema of ${table}`}</Description>
       {schema === undefined ? (

@@ -189,14 +189,16 @@ export function FormField({
   return (
     <div className="grid gap-1.5" data-field={column.name}>
       <div className="flex min-h-5 items-center gap-1.5 text-xs">
-        <span className="font-mono font-semibold">{column.name}</span>
+        <span className="font-mono font-semibold" data-studio-part="field-name">
+          {column.name}
+        </span>
         {state === 'default' && (
-          <Badge variant="outline" className="font-sans">
+          <Badge variant="outline" kind="default" className="font-sans">
             default
           </Badge>
         )}
         {column.unknown && (
-          <Badge variant="outline" className="border-destructive/50 font-sans text-destructive">
+          <Badge variant="outline" kind="not-in-schema" className="border-destructive/50 font-sans text-destructive">
             not in schema
           </Badge>
         )}
@@ -204,14 +206,18 @@ export function FormField({
           {model.reference && model.onOpenReference && value !== undefined && value !== null ? (
             <button
               type="button"
-              className="inline-flex items-center gap-0.5 font-mono text-[10px] text-muted-foreground hover:text-foreground"
+              className="inline-flex items-center gap-0.5 font-mono text-(length:--studio-text-meta) text-muted-foreground hover:text-foreground"
+              data-studio-part="field-reference"
               aria-label={`Open ${model.reference.table} where ${model.reference.referencedColumn} is ${formatValue(value)}`}
               onClick={model.onOpenReference}
             >
               → {model.reference.table} <ArrowUpRight className="size-3" />
             </button>
           ) : (
-            <span className="font-mono text-[10px] text-muted-foreground uppercase">
+            <span
+              className="font-mono text-(length:--studio-text-meta) text-muted-foreground uppercase"
+              data-studio-part="field-type"
+            >
               {isBoolean(column) ? 'boolean' : column.type.toLowerCase()}
             </span>
           )}
@@ -441,7 +447,7 @@ function RecordFormBody({
     >
       {leading}
       <div className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
-        <span className="min-w-0 truncate font-mono text-sm font-semibold">{title}</span>
+        <span className="min-w-0 truncate font-mono text-(length:--studio-text-title) font-semibold">{title}</span>
         {close}
       </div>
       {row?.readOnlyReason && (
@@ -463,7 +469,7 @@ function RecordFormBody({
           {text?.empty ?? 'Click a row to show it here'}
         </p>
       )}
-      <p className="border-t px-4 py-2 text-[11px] text-muted-foreground">
+      <p className="border-t px-4 py-2 text-(length:--studio-text-meta) text-muted-foreground">
         {text?.detail ?? 'Changes join the unsaved ones · nothing is written until you save'}
       </p>
     </aside>

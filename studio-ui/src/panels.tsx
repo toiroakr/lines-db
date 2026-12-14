@@ -158,7 +158,9 @@ export function StudioNewRecordDialog({ className, style, text }: NewRecordProps
         closeLabel={text?.close}
         data-studio-part="new-record-dialog"
       >
-        <DialogTitle className="text-sm">{text?.title?.(state.table?.name ?? '') ?? newRecord.title}</DialogTitle>
+        <DialogTitle className="text-(length:--studio-text-title)">
+          {text?.title?.(state.table?.name ?? '') ?? newRecord.title}
+        </DialogTitle>
         <DialogDescription className="text-xs">
           {text?.description ??
             'Fields left empty are left out of the row, for the schema to fill in. Adding the row joins it to the unsaved changes.'}

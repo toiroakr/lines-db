@@ -115,7 +115,7 @@ export function StudioTableTitle({ className, style, text }: StudioPartProps & {
   const { state } = useController();
   return (
     <h1
-      className={cn('min-w-0 truncate text-sm font-semibold', className)}
+      className={cn('min-w-0 truncate text-(length:--studio-text-title) font-semibold', className)}
       style={style}
       data-studio-part="table-title"
     >

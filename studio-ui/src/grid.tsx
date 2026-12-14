@@ -113,27 +113,36 @@ export function StudioDataGrid({ className, style, text, renderEmpty }: StudioDa
               >
                 <div className="flex items-center gap-1.5 whitespace-nowrap">
                   {column.primaryKey && <KeyRound className="size-3.5 text-amber-500" />}
-                  <span className="font-mono text-xs">{column.name}</span>
-                  <span className="text-[10px] font-normal text-muted-foreground uppercase">
+                  <span className="font-mono text-xs" data-studio-part="column-name">
+                    {column.name}
+                  </span>
+                  <span
+                    className="text-(length:--studio-text-meta) font-normal text-muted-foreground uppercase"
+                    data-studio-part="column-type"
+                  >
                     {isBoolean(column) ? 'boolean' : column.type.toLowerCase()}
                   </span>
                   {column.inputOnly && (
                     <Tooltip content="Only the file holds this field: the schema renames or removes it, so it cannot be edited here">
-                      <Badge variant="outline" className="font-sans">
+                      <Badge variant="outline" kind="file-only" className="font-sans">
                         file only
                       </Badge>
                     </Tooltip>
                   )}
                   {column.outputOnly && (
                     <Tooltip content="The schema makes this field from others; edit the fields of the file instead">
-                      <Badge variant="outline" className="font-sans">
+                      <Badge variant="outline" kind="made-by-schema" className="font-sans">
                         made by the schema
                       </Badge>
                     </Tooltip>
                   )}
                   {column.unknown && (
                     <Tooltip content="The schema refuses this key; a row can only have it removed">
-                      <Badge variant="outline" className="border-destructive/50 font-sans text-destructive">
+                      <Badge
+                        variant="outline"
+                        kind="not-in-schema"
+                        className="border-destructive/50 font-sans text-destructive"
+                      >
                         not in schema
                       </Badge>
                     </Tooltip>
@@ -353,7 +362,7 @@ function Cell({
       )}
       {state === 'default' && (
         <Tooltip content="Filled in by the schema; not written in the file">
-          <Badge variant="outline" className="font-sans">
+          <Badge variant="outline" kind="default" className="font-sans">
             default
           </Badge>
         </Tooltip>

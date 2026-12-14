@@ -76,7 +76,9 @@ export function CellEditor({
       <div className="grid gap-3" onKeyDown={(event) => event.key === 'Escape' && onClose()}>
         <div className="flex items-center gap-2">
           <span className="font-mono text-sm font-medium">{column.name}</span>
-          <Badge variant="outline">not in schema</Badge>
+          <Badge variant="outline" kind="not-in-schema">
+            not in schema
+          </Badge>
         </div>
         <p className="text-xs text-muted-foreground">
           The schema of {table} looks to refuse {column.name} as a key: removing it clears its issues, and no row that
@@ -130,7 +132,9 @@ export function CellEditor({
     <div className="grid gap-3" onKeyDown={onKeyDown}>
       <div className="flex items-center gap-2 pr-6">
         <span className="font-mono text-sm font-medium">{column.name}</span>
-        <Badge variant="outline">{isBoolean(column) ? 'BOOLEAN' : column.type}</Badge>
+        <Badge variant="outline" kind="field-type">
+          {isBoolean(column) ? 'BOOLEAN' : column.type}
+        </Badge>
         <Status
           edited={edited}
           parseError={'error' in parsed ? parsed.error : undefined}
@@ -217,7 +221,7 @@ export function CellEditor({
           </Button>
         )}
       </div>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-(length:--studio-text-meta) text-muted-foreground">
         {json ? '⌘↵' : '↵'} to set{!json && !isNumber(column) && !isBoolean(column) ? ' · ⇧↵ for a new line' : ''} · Esc
         to close · nothing is written until you save
       </p>
