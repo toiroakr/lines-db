@@ -53,6 +53,7 @@ const showTable = (name: string) => history.replaceState(null, '', `#${name}`);
 describe('App', () => {
   beforeEach(() => {
     localStorage.clear();
+    localStorage.setItem('lines-db-studio:form-shown', 'false');
     showTable('users');
     vi.stubGlobal(
       'EventSource',
@@ -78,6 +79,23 @@ describe('App', () => {
   const form = () => screen.queryByRole('complementary', { name: /^users · |^orders · |^Row form$/ });
   const showForm = async () => userEvent.click(await screen.findByRole('button', { name: 'Show the row form' }));
   const nameCells = () => screen.findAllByRole('button', { name: 'Edit name' });
+
+  it.each([
+    { wide: false, saved: null, open: false },
+    { wide: true, saved: null, open: true },
+    { wide: true, saved: 'false', open: false },
+    { wide: false, saved: 'true', open: true },
+  ])('initializes the row form (wide=$wide, saved=$saved, open=$open)', async ({ wide, saved, open }) => {
+    const key = 'lines-db-studio:form-shown';
+    if (saved === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, saved);
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(min-width: 1024px)' && wide }));
+
+    render(<App />);
+
+    expect(await screen.findByRole('button', { name: open ? 'Hide the row form' : 'Show the row form' })).toBeTruthy();
+    expect(Boolean(form())).toBe(open);
+  });
 
   it('keeps failing rows read-only when several data directories are composed', async () => {
     vi.mocked(globalThis.fetch).mockImplementation(async (input) => {
