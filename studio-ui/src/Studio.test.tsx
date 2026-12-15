@@ -294,6 +294,7 @@ describe('composing public Studio parts', () => {
 
   it('lays out two rows and keeps pending edits when moving the workbench', async () => {
     localStorage.clear();
+    localStorage.setItem('lines-db-studio:form-shown', 'false');
     const save = vi.fn(async () => ({}));
     const client = clientOf({
       save,
