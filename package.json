@@ -45,7 +45,7 @@
   "homepage": "https://github.com/toiroakr/lines-db#readme",
   "devDependencies": {
     "@changesets/cli": "^3.2.0",
-    "lefthook": "^2.3.2",
+    "lefthook": "^2.3.3",
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
     "lines-db": "workspace:*",
