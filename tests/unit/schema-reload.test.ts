@@ -629,14 +629,11 @@ describe('edge cases of the versions of the files a schema imports', () => {
 
   it('transforms TypeScript in the schema and its local dependencies', async () => {
     await writeFile(join(dir, 'field.mts'), "export namespace Fields { export const name = 'name'; }");
-    await writeFile(
-      join(dir, 'role.cts'),
-      "enum Role { Admin = 'admin' } module.exports = require('node:path').basename('/' + Role.Admin);",
-    );
+    await writeFile(join(dir, 'role.ts'), "enum Role { Admin = 'admin' } export default Role.Admin;");
     await writeFile(
       join(dir, 'users.schema.ts'),
       `import { Fields } from './field.mts';
-import role from './role.cts';
+import role from './role.ts';
 class User { constructor(public field: string, public role: string) {} }
 export const user = new User(Fields.name, role);`,
     );
@@ -649,44 +646,31 @@ console.log(JSON.stringify(user));`);
     expect(result).toEqual({ field: 'name', role: 'admin' });
   });
 
-  it('reloads a named schema export after editing a .cts file', async () => {
+  it('reloads a named schema export after editing a .mts file', async () => {
     const schema = (name: string) => `enum Vendor { Name = '${name}' }
 export const schema = { '~standard': { version: 1, vendor: Vendor.Name, validate: (value) => ({ value }) } };`;
-    await writeFile(join(dir, 'users.schema.cts'), schema('first'));
+    await writeFile(join(dir, 'users.schema.mts'), schema('first'));
     const result = await runProgram<string[]>(`import { SchemaLoader } from '${library}';
 import { writeFile } from 'node:fs/promises';
 const read = async () => (await SchemaLoader.loadSchema(${JSON.stringify(join(dir, 'users.jsonl'))}))['~standard'].vendor;
 const first = await read();
-await writeFile(${JSON.stringify(join(dir, 'users.schema.cts'))}, ${JSON.stringify(schema('second'))});
+await writeFile(${JSON.stringify(join(dir, 'users.schema.mts'))}, ${JSON.stringify(schema('second'))});
 console.log(JSON.stringify([first, await read()]));`);
     expect(result).toEqual(['first', 'second']);
   });
 
-  it('reloads a CommonJS export without changing a default export or a local require', async () => {
-    const role = join(dir, 'role.cts');
-    const entry = join(dir, 'users.schema.cts');
-    await writeFile(role, "import path = require('node:path'); export = path.basename('/admin');");
-    await writeFile(
-      entry,
-      `import role from './role.cts';
-import { createRequire } from 'node:module';
-const require = createRequire(import.meta.url);
-export default { role, file: require('node:path').basename(__filename) };`,
-    );
-    const result = await runProgram<unknown>(`import { createSchemaImports } from '${internalLibrary}';
-import { writeFile } from 'node:fs/promises';
-const read = async () => (await createSchemaImports().import(${JSON.stringify(entry)})).default;
-const first = await read();
-await writeFile(${JSON.stringify(role)}, "module.exports = 'guest';");
-console.log(JSON.stringify([first, await read()]));`);
-    expect(result).toEqual([
-      { role: 'admin', file: 'users.schema.cts' },
-      { role: 'guest', file: 'users.schema.cts' },
-    ]);
+  it('rejects local .cts dependencies with migration instructions', async () => {
+    const entry = join(dir, 'users.schema.ts');
+    await writeFile(join(dir, 'role.cts'), "module.exports = 'admin';");
+    await writeFile(entry, "export { default } from './role.cts';");
+    const message = await runProgram<string>(`import { createSchemaImports } from '${internalLibrary}';
+try { await createSchemaImports().import(${JSON.stringify(entry)}); }
+catch (error) { console.log(JSON.stringify(error.message)); }`);
+    expect(message).toMatch(/role\.cts.*ESM.*\.ts.*\.mts/);
   });
 
-  it('maps a runtime error past erased types and the CommonJS prelude', async () => {
-    const file = join(dir, 'broken schema.cts');
+  it('maps a runtime error past erased types', async () => {
+    const file = join(dir, 'broken schema.mts');
     await writeFile(
       file,
       'interface Options {\n  id: string;\n}\nconst options: Options = { id: "test" };\nthrow new Error(options.id);',
@@ -695,7 +679,7 @@ console.log(JSON.stringify([first, await read()]));`);
 process.setSourceMapsEnabled(true);
 try { await createSchemaImports().import(${JSON.stringify(file)}); }
 catch (error) { console.log(JSON.stringify(error.stack)); }`);
-    expect(stack).toContain('broken schema.cts:5:7');
+    expect(stack).toContain('broken schema.mts:5:7');
   });
 
   it('notices an edit made to an imported file while the tables were being read', async () => {

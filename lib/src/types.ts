@@ -88,7 +88,7 @@ export interface DatabaseConfig<_Tables extends TableDefs = TableDefs> {
    */
   dataDir: string | readonly string[];
   /**
-   * Directory the `<Table>.schema.{ts,mts,cts}` files are looked up in, for validation and for
+   * Directory the `<Table>.schema.{ts,mts}` files are looked up in, for validation and for
    * discovering foreign keys. Defaults to the directory of each table's JSONL file.
    */
   schemaDir?: string;

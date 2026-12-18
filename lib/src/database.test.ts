@@ -59,18 +59,15 @@ describe('LinesDB', () => {
       await db.close();
     });
 
-    it('should load table with .schema.cts schema file', async () => {
-      await writeFile(join(testDir, 'users.jsonl'), '{"id":1,"name":"Alice"}\n');
-      await writeFile(join(testDir, 'users.schema.cts'), GENERIC_SCHEMA_SOURCE);
-
-      const config: DatabaseConfig = { dataDir: testDir };
-      const db = LinesDB.create(config);
-      unwrap(await db.initialize());
-
-      const tables = db.getTableNames();
-      expect(tables).toContain('users');
-
-      await db.close();
+    it('rejects a .cts schema instead of inferring columns without validation', async () => {
+      await writeFile(join(testDir, 'users.jsonl'), '{"id":1}\n');
+      await writeFile(join(testDir, 'users.schema.cts'), 'module.exports = {};');
+      const db = LinesDB.create({ dataDir: testDir });
+      try {
+        expect(await db.initialize()).toMatchObject({ ok: false, error: { name: 'UnsupportedSchemaError' } });
+      } finally {
+        await db.close();
+      }
     });
 
     it('should load multiple tables', async () => {

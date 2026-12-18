@@ -24,6 +24,8 @@ pnpmの場合は`pnpm add lines-db`を使います。
 
 JSONLファイルと同じディレクトリに、テーブル名に対応するスキーマファイルを置きます。
 
+スキーマとローカルのTypeScript依存ファイルはESMで記述します。`.schema.ts`、`.schema.mts`の順に検索します。`users.schema.cts`は`users.schema.ts`または`users.schema.mts`に変更し、`require()`を`import`に、`module.exports = schema`を`export default schema`に置き換えてください。ローカルの依存ファイルにも`.cts`があれば、拡張子とインポート先を変更してください。
+
 ```
 data/
   ├── users.jsonl
