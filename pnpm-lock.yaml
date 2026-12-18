@@ -499,8 +499,8 @@ snapshots:
 					"version": "3.3.1",
 				},
 				"lucide-react": {
-					"specifier": "^1.91.0",
-					"version": "1.91.0",
+					"specifier": "^1.92.0",
+					"version": "1.92.0",
 				},
 				"radix-ui": {
 					"specifier": "^1.8.4",
@@ -5999,8 +5999,8 @@ snapshots:
 			},
 		},
 
-		"lucide-react@1.91.0": {
-			"integrity": "sha512-v8ouIvdloBZ/EMVvyCNvQ9wipkMRlo0XKEotm8cQdquuZOwfhUdh8WFSdCJpejPrFGC6Pjv2PbFajRVH8oZ7Ug==",
+		"lucide-react@1.92.0": {
+			"integrity": "sha512-132BJrvYBJKRNpi7NKbtgc/Lop5ZUIHf4QgbAObkyl3BJm14dozoOuTwxqjOitOqmaPL826wo3705qgeJmbiDQ==",
 			"peerDependencies": {
 				"@types/react": {
 					"specifier": "*",
