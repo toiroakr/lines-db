@@ -3,8 +3,6 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import * as nodeModule from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { parse } from 'es-module-lexer/minimal/js';
-import { transformSync } from 'oxc-transform';
 
 const VERSION_PARAM = 'linesDbV';
 // Not the shape of one copy of this package: another copy, of another version, shares the hook and the graph
@@ -177,8 +175,14 @@ const commonJsPrelude = [
   'import.meta.exports = import.meta.module.exports;',
 ].join(' ');
 
+// The synchronous hook only needs the native binding for TypeScript, and the lexer for CommonJS.
+const requireModule = nodeModule.createRequire(import.meta.url);
+let transformer: typeof import('oxc-transform') | undefined;
+let lexer: typeof import('es-module-lexer/minimal/js') | undefined;
+
 function transformSchema(file: string, commonjs: boolean): string {
-  const { code, errors, map } = transformSync(file, readFileSync(file, 'utf8'), {
+  transformer ??= requireModule('oxc-transform') as typeof import('oxc-transform');
+  const { code, errors, map } = transformer.transformSync(file, readFileSync(file, 'utf8'), {
     lang: 'ts',
     sourceType: 'module',
     typescript: { onlyRemoveTypeImports: true },
@@ -190,7 +194,8 @@ function transformSchema(file: string, commonjs: boolean): string {
 
   let source = code;
   if (commonjs) {
-    const [, esmExports] = parse(code);
+    lexer ??= requireModule('es-module-lexer/minimal/js') as typeof import('es-module-lexer/minimal/js');
+    const [, esmExports] = lexer.parse(code);
     source = `${commonJsPrelude}\n${code}`;
     if (!esmExports.length) source += '\nexport default import.meta.module.exports;';
   }
