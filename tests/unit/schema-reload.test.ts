@@ -629,7 +629,10 @@ describe('edge cases of the versions of the files a schema imports', () => {
 
   it('transforms TypeScript in the schema and its local dependencies', async () => {
     await writeFile(join(dir, 'field.mts'), "export namespace Fields { export const name = 'name'; }");
-    await writeFile(join(dir, 'role.cts'), "enum Role { Admin = 'admin' } module.exports = Role.Admin;");
+    await writeFile(
+      join(dir, 'role.cts'),
+      "enum Role { Admin = 'admin' } module.exports = require('node:path').basename('/' + Role.Admin);",
+    );
     await writeFile(
       join(dir, 'users.schema.ts'),
       `import { Fields } from './field.mts';
@@ -644,6 +647,19 @@ export const user = new User(Fields.name, role);`,
 const { user } = await createSchemaImports().import(${JSON.stringify(join(dir, 'users.schema.ts'))});
 console.log(JSON.stringify(user));`);
     expect(result).toEqual({ field: 'name', role: 'admin' });
+  });
+
+  it('reloads a named schema export after editing a .cts file', async () => {
+    const schema = (name: string) => `enum Vendor { Name = '${name}' }
+export const schema = { '~standard': { version: 1, vendor: Vendor.Name, validate: (value) => ({ value }) } };`;
+    await writeFile(join(dir, 'users.schema.cts'), schema('first'));
+    const result = await runProgram<string[]>(`import { SchemaLoader } from '${library}';
+import { writeFile } from 'node:fs/promises';
+const read = async () => (await SchemaLoader.loadSchema(${JSON.stringify(join(dir, 'users.jsonl'))}))['~standard'].vendor;
+const first = await read();
+await writeFile(${JSON.stringify(join(dir, 'users.schema.cts'))}, ${JSON.stringify(schema('second'))});
+console.log(JSON.stringify([first, await read()]));`);
+    expect(result).toEqual(['first', 'second']);
   });
 
   it('notices an edit made to an imported file while the tables were being read', async () => {

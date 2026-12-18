@@ -174,13 +174,18 @@ function hookImports(): boolean {
         const commonjs = file.endsWith('.cts') || context.format === 'commonjs-typescript';
         const { code } = transformSync(readFileSync(file, 'utf8'), {
           loader: 'ts',
-          format: commonjs ? 'cjs' : 'esm',
+          // Node's CommonJS cache ignores the version query and would reuse an edited .cts file.
+          format: 'esm',
+          banner: commonjs
+            ? `import { createRequire as __linesDbRequire } from 'node:module';
+const require = __linesDbRequire(import.meta.url), __filename = import.meta.filename, __dirname = import.meta.dirname;`
+            : '',
           platform: 'node',
           sourcefile: file,
           sourcemap: 'inline',
           tsconfigRaw: { compilerOptions: { verbatimModuleSyntax: true } },
         });
-        return { format: commonjs ? 'commonjs' : 'module', shortCircuit: true, source: code };
+        return { format: 'module', shortCircuit: true, source: code };
       },
     });
     shared.typescriptHooked = true;
