@@ -3,6 +3,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import * as nodeModule from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { transformSync } from 'esbuild';
 
 const VERSION_PARAM = 'linesDbV';
 // Not the shape of one copy of this package: another copy, of another version, shares the hook and the graph
@@ -32,6 +33,7 @@ interface Shared {
   /** Changes after an import failed, so that every file is imported anew: Node.js 22 keeps a failed import under its URL */
   salt: string;
   hooked: boolean;
+  typescriptHooked?: boolean;
 }
 
 let counter = 0;
@@ -157,9 +159,33 @@ function recordImport(parentURL: string, imported: string): boolean {
 }
 
 function hookImports(): boolean {
-  if (shared.hooked) return true;
   // Without synchronous hooks (a runtime other than Node.js) only the schema file itself is read again
   if (typeof nodeModule.registerHooks !== 'function') return false;
+  // Another loaded copy may have installed only the versioning hook.
+  if (!shared.typescriptHooked) {
+    nodeModule.registerHooks({
+      load(url, context, nextLoad) {
+        if (!url.startsWith('file:') || !url.includes(VERSION_PARAM)) return nextLoad(url, context);
+        const parsed = new URL(url);
+        if (!parsed.searchParams.has(VERSION_PARAM) || !/\.[cm]?ts$/.test(parsed.pathname)) {
+          return nextLoad(url, context);
+        }
+        const file = fileURLToPath(parsed);
+        const commonjs = file.endsWith('.cts') || context.format === 'commonjs-typescript';
+        const { code } = transformSync(readFileSync(file, 'utf8'), {
+          loader: 'ts',
+          format: commonjs ? 'cjs' : 'esm',
+          platform: 'node',
+          sourcefile: file,
+          sourcemap: 'inline',
+          tsconfigRaw: { compilerOptions: { verbatimModuleSyntax: true } },
+        });
+        return { format: commonjs ? 'commonjs' : 'module', shortCircuit: true, source: code };
+      },
+    });
+    shared.typescriptHooked = true;
+  }
+  if (shared.hooked) return true;
   nodeModule.registerHooks({
     resolve(specifier, context, nextResolve) {
       let resolved;

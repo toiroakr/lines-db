@@ -24,7 +24,8 @@ export const schema = {
 `;
 
 const rulesRequiring = (field: string) => `globalThis.rulesEvaluated = (globalThis.rulesEvaluated ?? 0) + 1;
-export const requiredField = '${field}';
+enum Field { Required = '${field}' }
+export const requiredField = Field.Required;
 `;
 
 // Not run in this process: its dynamic imports go through the test runner, not the module loader a program uses
@@ -625,6 +626,25 @@ describe('edge cases of the versions of the files a schema imports', () => {
     const { stdout } = await run(process.execPath, [script]);
     return JSON.parse(stdout.trim().split('\n').at(-1) as string) as Result;
   }
+
+  it('transforms TypeScript in the schema and its local dependencies', async () => {
+    await writeFile(join(dir, 'field.mts'), "export namespace Fields { export const name = 'name'; }");
+    await writeFile(join(dir, 'role.cts'), "enum Role { Admin = 'admin' } module.exports = Role.Admin;");
+    await writeFile(
+      join(dir, 'users.schema.ts'),
+      `import { Fields } from './field.mts';
+import role from './role.cts';
+class User { constructor(public field: string, public role: string) {} }
+export const user = new User(Fields.name, role);`,
+    );
+    const result = await runProgram<{
+      field: string;
+      role: string;
+    }>(`import { createSchemaImports } from '${internalLibrary}';
+const { user } = await createSchemaImports().import(${JSON.stringify(join(dir, 'users.schema.ts'))});
+console.log(JSON.stringify(user));`);
+    expect(result).toEqual({ field: 'name', role: 'admin' });
+  });
 
   it('notices an edit made to an imported file while the tables were being read', async () => {
     await mkdir(join(dir, 'shared'));

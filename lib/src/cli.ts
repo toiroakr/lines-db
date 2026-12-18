@@ -1,9 +1,5 @@
 #!/usr/bin/env node
 
-// Register amaro for TypeScript schema file support
-import { register } from 'node:module';
-register('amaro/transform', import.meta.url);
-
 import { TypeGenerator } from './type-generator.js';
 import { LinesDB } from './database.js';
 import { ErrorFormatter } from './error-formatter.js';
