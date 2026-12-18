@@ -3,7 +3,8 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import * as nodeModule from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { transformSync } from 'esbuild';
+import { parse } from 'es-module-lexer/minimal/js';
+import { transformSync } from 'oxc-transform';
 
 const VERSION_PARAM = 'linesDbV';
 // Not the shape of one copy of this package: another copy, of another version, shares the hook and the graph
@@ -158,6 +159,49 @@ function recordImport(parentURL: string, imported: string): boolean {
   return true;
 }
 
+// CommonJS caches by filename and ignores the version query. Keep .cts files in the
+// ESM cache and supply CommonJS bindings only for unbound references.
+const commonJsBindings = {
+  require: 'import.meta.require',
+  module: 'import.meta.module',
+  exports: 'import.meta.exports',
+  __filename: 'import.meta.filename',
+  __dirname: 'import.meta.dirname',
+};
+
+// One generated line, accounted for in the source map below.
+const commonJsPrelude = [
+  "import { createRequire as __linesDbRequire } from 'node:module';",
+  'import.meta.require = __linesDbRequire(import.meta.url);',
+  'import.meta.module = { exports: {} };',
+  'import.meta.exports = import.meta.module.exports;',
+].join(' ');
+
+function transformSchema(file: string, commonjs: boolean): string {
+  const { code, errors, map } = transformSync(file, readFileSync(file, 'utf8'), {
+    lang: 'ts',
+    sourceType: 'module',
+    typescript: { onlyRemoveTypeImports: true },
+    sourcemap: process.sourceMapsEnabled,
+    ...(commonjs && { define: commonJsBindings }),
+  });
+  const error = errors.at(0);
+  if (error) throw new SyntaxError(error.codeframe || error.message);
+
+  let source = code;
+  if (commonjs) {
+    const [, esmExports] = parse(code);
+    source = `${commonJsPrelude}\n${code}`;
+    if (!esmExports.length) source += '\nexport default import.meta.module.exports;';
+  }
+  if (map) {
+    const mappings = commonjs ? ';' + map.mappings : map.mappings;
+    const data = JSON.stringify({ ...map, mappings, sources: [pathToFileURL(file).href], sourcesContent: undefined });
+    source += `\n//# sourceMappingURL=data:application/json;base64,${Buffer.from(data).toString('base64')}`;
+  }
+  return source;
+}
+
 function hookImports(): boolean {
   // Without synchronous hooks (a runtime other than Node.js) only the schema file itself is read again
   if (typeof nodeModule.registerHooks !== 'function') return false;
@@ -172,20 +216,7 @@ function hookImports(): boolean {
         }
         const file = fileURLToPath(parsed);
         const commonjs = file.endsWith('.cts') || context.format === 'commonjs-typescript';
-        const { code } = transformSync(readFileSync(file, 'utf8'), {
-          loader: 'ts',
-          // Node's CommonJS cache ignores the version query and would reuse an edited .cts file.
-          format: 'esm',
-          banner: commonjs
-            ? `import { createRequire as __linesDbRequire } from 'node:module';
-const require = __linesDbRequire(import.meta.url), __filename = import.meta.filename, __dirname = import.meta.dirname;`
-            : '',
-          platform: 'node',
-          sourcefile: file,
-          sourcemap: 'inline',
-          tsconfigRaw: { compilerOptions: { verbatimModuleSyntax: true } },
-        });
-        return { format: 'module', shortCircuit: true, source: code };
+        return { format: 'module', shortCircuit: true, source: transformSchema(file, commonjs) };
       },
     });
     shared.typescriptHooked = true;

@@ -69,8 +69,9 @@
   "dependencies": {
     "@politty/loculus": "^0.7.0",
     "@standard-schema/spec": "^1.1.0",
-    "esbuild": "^0.28.2",
+    "es-module-lexer": "^2.3.2",
     "loculus": "^0.4.3",
+    "oxc-transform": "^0.161.0",
     "zod": "^4.6.7"
   }
 }

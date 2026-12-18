@@ -16,6 +16,14 @@ import type { StudioServer } from '@lines-db/studio';
 import { fillFields } from './fill.js';
 import { resolveValidationTarget } from './dataset-config.js';
 
+if (
+  !process.sourceMapsEnabled &&
+  !process.execArgv.includes('--no-enable-source-maps') &&
+  !process.env.NODE_OPTIONS?.split(/\s+/).includes('--no-enable-source-maps')
+) {
+  process.setSourceMapsEnabled(true);
+}
+
 const originalEmitWarning = process.emitWarning;
 process.emitWarning = (warning, ...args) => {
   if (typeof warning === 'string' && warning.startsWith('SQLite') && args[0] === 'ExperimentalWarning') return;

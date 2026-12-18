@@ -662,6 +662,42 @@ console.log(JSON.stringify([first, await read()]));`);
     expect(result).toEqual(['first', 'second']);
   });
 
+  it('reloads a CommonJS export without changing a default export or a local require', async () => {
+    const role = join(dir, 'role.cts');
+    const entry = join(dir, 'users.schema.cts');
+    await writeFile(role, "import path = require('node:path'); export = path.basename('/admin');");
+    await writeFile(
+      entry,
+      `import role from './role.cts';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+export default { role, file: require('node:path').basename(__filename) };`,
+    );
+    const result = await runProgram<unknown>(`import { createSchemaImports } from '${internalLibrary}';
+import { writeFile } from 'node:fs/promises';
+const read = async () => (await createSchemaImports().import(${JSON.stringify(entry)})).default;
+const first = await read();
+await writeFile(${JSON.stringify(role)}, "module.exports = 'guest';");
+console.log(JSON.stringify([first, await read()]));`);
+    expect(result).toEqual([
+      { role: 'admin', file: 'users.schema.cts' },
+      { role: 'guest', file: 'users.schema.cts' },
+    ]);
+  });
+
+  it('maps a runtime error past erased types and the CommonJS prelude', async () => {
+    const file = join(dir, 'broken schema.cts');
+    await writeFile(
+      file,
+      'interface Options {\n  id: string;\n}\nconst options: Options = { id: "test" };\nthrow new Error(options.id);',
+    );
+    const stack = await runProgram<string>(`import { createSchemaImports } from '${internalLibrary}';
+process.setSourceMapsEnabled(true);
+try { await createSchemaImports().import(${JSON.stringify(file)}); }
+catch (error) { console.log(JSON.stringify(error.stack)); }`);
+    expect(stack).toContain('broken schema.cts:5:7');
+  });
+
   it('notices an edit made to an imported file while the tables were being read', async () => {
     await mkdir(join(dir, 'shared'));
     await writeFile(
