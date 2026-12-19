@@ -217,8 +217,8 @@ snapshots:
 		"e2e": {
 			"devDependencies": {
 				"@ai-sdk/openai": {
-					"specifier": "^4.0.136",
-					"version": "4.0.136",
+					"specifier": "^4.0.137",
+					"version": "4.0.137",
 				},
 				"@e2e-dev/web": {
 					"specifier": "^0.17.2",
@@ -229,8 +229,8 @@ snapshots:
 					"version": "26.6.12",
 				},
 				"ai": {
-					"specifier": "^7.1.7",
-					"version": "7.1.7",
+					"specifier": "^7.1.9",
+					"version": "7.1.9",
 				},
 				"e2e": {
 					"specifier": "^0.26.1",
@@ -571,8 +571,8 @@ snapshots:
 	},
 
 	"packages": {
-		"@ai-sdk/gateway@4.0.169": {
-			"integrity": "sha512-kmhZXPQdMI4cAFL7S8BCJ2O2jlVmbbhzLqg4gGbdhfGXc3mT32fx/VjMZSZxqvjcXi5t+rag57mpkSKP5os7ew==",
+		"@ai-sdk/gateway@4.0.171": {
+			"integrity": "sha512-3GF5P/pwz1LCgCPDcJwVGD21AhjPHlgdLQHk5AJe1eQf287vNq4mPB/3S9rYQJXBfQoPFyuzgUXteENLmTWhDg==",
 			"engines": {"node": ">=22"},
 			"peerDependencies": {
 				"zod": {
@@ -581,14 +581,14 @@ snapshots:
 				},
 			},
 			"dependencies": {
-				"@ai-sdk/provider": "4.0.41",
-				"@ai-sdk/provider-utils": "5.0.93",
+				"@ai-sdk/provider": "4.0.42",
+				"@ai-sdk/provider-utils": "5.0.94",
 				"@vercel/oidc": "3.2.0",
 			},
 		},
 
-		"@ai-sdk/openai@4.0.136": {
-			"integrity": "sha512-ivbQakuvInsF5F9Sid/Sn8OceUTTYK2wGz1Z+g/vJdA3Wvqmuq7Xf8pgGIqOW1JkWKgV5J3huqiZII+UnjPlDw==",
+		"@ai-sdk/openai@4.0.137": {
+			"integrity": "sha512-Ou6GMbWwq3Fnw0N8FVQy6Ed8hQElVjiAh19DtySTon7GAMy3w3kIb5NbCiaLnhMv7tMTRNKHVqzba1saxub8NA==",
 			"engines": {"node": ">=22"},
 			"peerDependencies": {
 				"zod": {
@@ -597,13 +597,13 @@ snapshots:
 				},
 			},
 			"dependencies": {
-				"@ai-sdk/provider": "4.0.41",
-				"@ai-sdk/provider-utils": "5.0.93",
+				"@ai-sdk/provider": "4.0.42",
+				"@ai-sdk/provider-utils": "5.0.94",
 			},
 		},
 
-		"@ai-sdk/provider-utils@5.0.93": {
-			"integrity": "sha512-wPd8qMulxy9ygjbJjycHeHtg+OdhaAmWICojEt/PpHwmU8wBvSdMuULcYmh7TRyfed9YoHLrRYmWgbBGJydSWQ==",
+		"@ai-sdk/provider-utils@5.0.94": {
+			"integrity": "sha512-ssahqh7KLM2iph6modE1FEYnkL2gV9L4vk9Gp9CEU3RwQCxWpvVjM5EnPRkcTNMwT4I2xjQvVnEF0UJpRMRXIQ==",
 			"engines": {"node": ">=22"},
 			"peerDependencies": {
 				"zod": {
@@ -612,7 +612,7 @@ snapshots:
 				},
 			},
 			"dependencies": {
-				"@ai-sdk/provider": "4.0.41",
+				"@ai-sdk/provider": "4.0.42",
 				"@standard-schema/spec": "1.1.0",
 				"@workflow/serde": "4.1.0",
 				"eventsource-parser": "3.1.1",
@@ -627,8 +627,8 @@ snapshots:
 			},
 		},
 
-		"@ai-sdk/provider@4.0.41": {
-			"integrity": "sha512-C2Wb6SWavyql/QIN08f0DQy6h+1RPTIg9ux0t4WTb6t8DI12M30Lwg1lEGJ/WpLUu2Kclnt1jbex8B39tP0BZQ==",
+		"@ai-sdk/provider@4.0.42": {
+			"integrity": "sha512-hfYfaDo18341zYMhsVHZdM6B0RpLxts4Cc45855/PI+LGRVIbebPvpqpsbGtHpMOsL3hMHw8EKDG+wXPinl0vw==",
 			"engines": {"node": ">=22"},
 			"dependencies": {
 				"json-schema": "0.4.0",
@@ -1063,7 +1063,7 @@ snapshots:
 			"peerDependencies": {
 				"ai": {
 					"specifier": "^7.0.0",
-					"version": "7.1.7",
+					"version": "7.1.9",
 					"optional": true,
 				},
 			},
@@ -4812,8 +4812,8 @@ snapshots:
 			"engines": {"node": ">= 14"},
 		},
 
-		"ai@7.1.7": {
-			"integrity": "sha512-AuPe3UiQjhfeKQitAx4CMWchQoDftfdj6maXD6GQYLS66JYgJMDhPJ5JCak0JFL+6Yid2jdbn+0Xv2X7Rc7dtQ==",
+		"ai@7.1.9": {
+			"integrity": "sha512-7ZsRV2Xpc8Z+rKYYRDC9vDfzZ3yD+rs8ZRmx69IoImtB+3Mr8gC0KiRP0y7FNdhLhMoJlpHIua1LH44HTTCeYQ==",
 			"engines": {"node": ">=22"},
 			"peerDependencies": {
 				"zod": {
@@ -4822,9 +4822,9 @@ snapshots:
 				},
 			},
 			"dependencies": {
-				"@ai-sdk/gateway": "4.0.169",
-				"@ai-sdk/provider": "4.0.41",
-				"@ai-sdk/provider-utils": "5.0.93",
+				"@ai-sdk/gateway": "4.0.171",
+				"@ai-sdk/provider": "4.0.42",
+				"@ai-sdk/provider-utils": "5.0.94",
 			},
 		},
 
@@ -5117,7 +5117,7 @@ snapshots:
 				},
 				"@ai-sdk/openai": {
 					"specifier": "^4.0.0",
-					"version": "4.0.136",
+					"version": "4.0.137",
 					"optional": true,
 				},
 				"@ai-sdk/openai-compatible": {
@@ -5130,7 +5130,7 @@ snapshots:
 				},
 				"ai": {
 					"specifier": "^7.0.0",
-					"version": "7.1.7",
+					"version": "7.1.9",
 					"optional": true,
 				},
 			},
