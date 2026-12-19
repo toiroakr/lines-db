@@ -1,5 +1,11 @@
 # @toiroakr/lines-db
 
+## 0.19.8
+
+### Patch Changes
+
+- a857461: fix(deps): update dependency @politty/loculus to ^0.7.0
+
 ## 0.19.7
 
 ### Patch Changes
