@@ -15,7 +15,7 @@ export interface FillFieldsOptions {
   path: string | readonly string[];
   /** Fields to fill. Defaults to each table's primary key: `primaryKey` in its schema file, or `id` */
   fields?: readonly string[];
-  /** Directory the `<Table>.schema.{ts,mts,cts}` files are looked up in. Defaults to each file's data directory */
+  /** Directory the `<Table>.schema.{ts,mts}` files are looked up in. Defaults to each file's data directory */
   schemaDir?: string;
   /**
    * Builds the function that computes a table's row values from its schema module. Defaults to the

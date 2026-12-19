@@ -16,7 +16,7 @@ export class SchemaLoader {
 
   /**
    * Load a validation schema file for a table
-   * Requires ${tableName}.schema.{ts,mts,cts} to exist in schemaDir, or alongside the JSONL file when omitted
+   * Requires ${tableName}.schema.{ts,mts} to exist in schemaDir, or alongside the JSONL file when omitted
    */
   static async loadSchema(jsonlPath: string, schemaDir?: string, imports?: SchemaImports): Promise<StandardSchema> {
     const dir = schemaDir ?? dirname(jsonlPath);

@@ -1,9 +1,5 @@
 #!/usr/bin/env node
 
-// Register amaro for TypeScript schema file support
-import { register } from 'node:module';
-register('amaro/transform', import.meta.url);
-
 import { TypeGenerator } from './type-generator.js';
 import { LinesDB } from './database.js';
 import { ErrorFormatter } from './error-formatter.js';
@@ -19,6 +15,14 @@ import { spawn } from 'node:child_process';
 import type { StudioServer } from '@lines-db/studio';
 import { fillFields } from './fill.js';
 import { resolveValidationTarget } from './dataset-config.js';
+
+if (
+  !process.sourceMapsEnabled &&
+  !process.execArgv.includes('--no-enable-source-maps') &&
+  !process.env.NODE_OPTIONS?.split(/\s+/).includes('--no-enable-source-maps')
+) {
+  process.setSourceMapsEnabled(true);
+}
 
 const originalEmitWarning = process.emitWarning;
 process.emitWarning = (warning, ...args) => {

@@ -167,6 +167,16 @@ export class DiagnosticsProvider {
 
       this.diagnosticCollection.set(document.uri, diagnostics);
     } catch (error) {
+      if (error instanceof Error && error.name === 'UnsupportedSchemaError') {
+        const diagnostic = new vscode.Diagnostic(
+          new vscode.Range(0, 0, 0, 0),
+          error.message,
+          vscode.DiagnosticSeverity.Error,
+        );
+        diagnostic.source = 'lines-db';
+        this.diagnosticCollection.set(document.uri, [diagnostic]);
+        return;
+      }
       // If validation fails (e.g., no schema), clear diagnostics for this document only
       const outputChannel = global.__linesDbOutputChannel;
       if (outputChannel) {

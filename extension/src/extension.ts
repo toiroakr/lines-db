@@ -76,7 +76,7 @@ export async function activate(context: vscode.ExtensionContext) {
   console.log(`LinesDB extension is now active (v${version})`);
   context.subscriptions.push(outputChannel);
 
-  // Load lines-db and tsx from workspace
+  // Load lines-db from workspace
   const workspaceFolders = vscode.workspace.workspaceFolders;
   if (workspaceFolders && workspaceFolders.length > 0) {
     const workspaceRoot = workspaceFolders[0].uri.fsPath;
@@ -95,28 +95,6 @@ export async function activate(context: vscode.ExtensionContext) {
       vscode.window.showWarningMessage(
         'LinesDB extension requires lines-db to be installed in your workspace. Please run: pnpm add lines-db',
       );
-    }
-
-    // Register amaro for TypeScript schema file support
-    // amaro is a dependency of lines-db, so we resolve it from there
-    try {
-      const { register } = await import('node:module');
-      const { pathToFileURL } = await import('node:url');
-      const path = await import('node:path');
-      const nodeRequire = require;
-
-      // Resolve amaro from lines-db's location (it's a dependency)
-      const linesDbPath = nodeRequire.resolve('lines-db', { paths: [workspaceRoot] });
-      const linesDbDir = path.dirname(linesDbPath);
-      const amaroTransformPath = nodeRequire.resolve('amaro/transform', { paths: [linesDbDir] });
-      outputChannel.appendLine(`Found amaro/transform at: ${amaroTransformPath}`);
-
-      const amaroDir = path.dirname(path.dirname(amaroTransformPath)); // Go up from dist/register-transform.mjs to amaro root
-      const amaroParentUrl = pathToFileURL(amaroDir + '/');
-      register('amaro/transform', amaroParentUrl);
-      outputChannel.appendLine('amaro registered successfully for TypeScript schema support');
-    } catch (error) {
-      outputChannel.appendLine(`Failed to register amaro: ${error}`);
     }
   }
 
@@ -152,7 +130,7 @@ export async function activate(context: vscode.ExtensionContext) {
   // Register Hover provider for schema files
   const hoverProvider = new JsonlHoverProvider();
   context.subscriptions.push(
-    vscode.languages.registerHoverProvider({ pattern: '**/*.schema.{ts,mts,cts}' }, hoverProvider),
+    vscode.languages.registerHoverProvider({ pattern: '**/*.schema.{ts,mts}' }, hoverProvider),
   );
 
   // Register DocumentLink provider for JSONL files

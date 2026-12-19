@@ -88,28 +88,11 @@ describe('SchemaLoader', () => {
       expect(schema['~standard'].vendor).toBe('mts-test');
     });
 
-    it('should load schema from .cts file', async () => {
-      const jsonlPath = join(testDir, 'users.jsonl');
-      const schemaPath = join(testDir, 'users.schema.cts');
-
-      await writeFile(jsonlPath, '{"id":1}\n');
-      await writeFile(
-        schemaPath,
-        `
-        export const schema = {
-          '~standard': {
-            version: 1,
-            vendor: 'cts-test',
-            validate: () => ({ value: {} })
-          }
-        };
-      `,
+    it('explains how to migrate a CommonJS schema', async () => {
+      await writeFile(join(testDir, 'users.schema.cts'), 'module.exports = {};');
+      await expect(SchemaLoader.loadSchema(join(testDir, 'users.jsonl'))).rejects.toThrow(
+        /users\.schema\.cts.*ESM.*\.ts.*\.mts/,
       );
-
-      const schema = await SchemaLoader.loadSchema(jsonlPath);
-
-      expect(schema).toBeDefined();
-      expect(schema['~standard'].vendor).toBe('cts-test');
     });
 
     it('should prefer .schema.ts over .schema.mts when both exist', async () => {
@@ -156,7 +139,7 @@ describe('SchemaLoader', () => {
       const jsonlPath = join(testDir, 'users.jsonl');
       await writeFile(jsonlPath, '{"id":1}\n');
 
-      await expect(SchemaLoader.loadSchema(jsonlPath)).rejects.toThrow(/\.schema\.ts.*\.schema\.mts.*\.schema\.cts/);
+      await expect(SchemaLoader.loadSchema(jsonlPath)).rejects.toThrow(/users\.schema\.ts, users\.schema\.mts$/);
     });
 
     it('should throw for invalid schema export', async () => {
