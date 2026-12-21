@@ -24,7 +24,7 @@ export class DiagnosticsProvider {
     this.disposables.push(
       vscode.workspace.onDidSaveTextDocument(async (doc) => {
         // Check if this is a schema file
-        if (isSchemaFile(doc.fileName)) {
+        if (isSchemaFile(doc.fileName) || doc.fileName.endsWith('.schema.cts')) {
           await this.revalidateRelatedJsonlFiles(doc);
         }
       }),
@@ -41,7 +41,9 @@ export class DiagnosticsProvider {
   private async revalidateRelatedJsonlFiles(schemaDocument: vscode.TextDocument) {
     // Extract table name from schema file name (e.g., "users.schema.ts" -> "users")
     const schemaFileName = path.basename(schemaDocument.fileName);
-    const tableName = extractTableNameFromSchema(schemaFileName);
+    const tableName = schemaFileName.endsWith('.schema.cts')
+      ? schemaFileName.slice(0, -'.schema.cts'.length)
+      : extractTableNameFromSchema(schemaFileName);
     if (!tableName) return;
 
     // Find corresponding JSONL file in the same directory
@@ -167,6 +169,7 @@ export class DiagnosticsProvider {
 
       this.diagnosticCollection.set(document.uri, diagnostics);
     } catch (error) {
+      if (this.reportUnsupportedSchema(document, error)) return;
       // If validation fails (e.g., no schema), clear diagnostics for this document only
       const outputChannel = global.__linesDbOutputChannel;
       if (outputChannel) {
@@ -278,10 +281,26 @@ export class DiagnosticsProvider {
 
       this.diagnosticCollection.set(document.uri, diagnostics);
     } catch (error) {
+      if (this.reportUnsupportedSchema(document, error)) return;
       // If validation fails (e.g., no schema), clear diagnostics for this document
       this.diagnosticCollection.set(document.uri, []);
       console.error('Failed to validate temp file:', error);
     }
+  }
+
+  private reportUnsupportedSchema(document: vscode.TextDocument, error: unknown): boolean {
+    const cause = error instanceof Error && 'cause' in error ? error.cause : undefined;
+    const problem = [error, cause].find((e): e is Error => e instanceof Error && e.name === 'UnsupportedSchemaError');
+    if (!problem) return false;
+
+    const diagnostic = new vscode.Diagnostic(
+      new vscode.Range(0, 0, 0, 0),
+      problem.message,
+      vscode.DiagnosticSeverity.Error,
+    );
+    diagnostic.source = 'lines-db';
+    this.diagnosticCollection.set(document.uri, [diagnostic]);
+    return true;
   }
 
   dispose() {

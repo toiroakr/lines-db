@@ -24,6 +24,8 @@ With pnpm, use `pnpm add lines-db`.
 
 Place a schema file next to the JSONL file, using the same table name.
 
+Use ESM for schemas and their local TypeScript dependencies. The loader checks `.schema.ts` first and then `.schema.mts`. To migrate `users.schema.cts`, rename it to `users.schema.ts` or `users.schema.mts`, replace `require()` with `import` and change `module.exports = schema` to `export default schema`. Rename local `.cts` dependencies and update their import paths too.
+
 ```
 data/
   ├── users.jsonl

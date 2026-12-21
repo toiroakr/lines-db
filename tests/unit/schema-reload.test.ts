@@ -24,7 +24,8 @@ export const schema = {
 `;
 
 const rulesRequiring = (field: string) => `globalThis.rulesEvaluated = (globalThis.rulesEvaluated ?? 0) + 1;
-export const requiredField = '${field}';
+enum Field { Required = '${field}' }
+export const requiredField = Field.Required;
 `;
 
 // Not run in this process: its dynamic imports go through the test runner, not the module loader a program uses
@@ -626,6 +627,70 @@ describe('edge cases of the versions of the files a schema imports', () => {
     return JSON.parse(stdout.trim().split('\n').at(-1) as string) as Result;
   }
 
+  it('transforms TypeScript in the schema and its local dependencies', async () => {
+    await writeFile(join(dir, 'field.mts'), "export namespace Fields { export const name = 'name'; }");
+    await writeFile(join(dir, 'role.ts'), "enum Role { Admin = 'admin' } export default Role.Admin;");
+    await writeFile(
+      join(dir, 'users.schema.ts'),
+      `import { Fields } from './field.mts';
+import role from './role.ts';
+class User { constructor(public field: string, public role: string) {} }
+export const user = new User(Fields.name, role);`,
+    );
+    const result = await runProgram<{
+      field: string;
+      role: string;
+    }>(`import { createSchemaImports } from '${internalLibrary}';
+const { user } = await createSchemaImports().import(${JSON.stringify(join(dir, 'users.schema.ts'))});
+console.log(JSON.stringify(user));`);
+    expect(result).toEqual({ field: 'name', role: 'admin' });
+  });
+
+  it('reloads a named schema export after editing a .mts file', async () => {
+    const schema = (name: string) => `enum Vendor { Name = '${name}' }
+export const schema = { '~standard': { version: 1, vendor: Vendor.Name, validate: (value) => ({ value }) } };`;
+    await writeFile(join(dir, 'users.schema.mts'), schema('first'));
+    const result = await runProgram<string[]>(`import { SchemaLoader } from '${library}';
+import { writeFile } from 'node:fs/promises';
+const read = async () => (await SchemaLoader.loadSchema(${JSON.stringify(join(dir, 'users.jsonl'))}))['~standard'].vendor;
+const first = await read();
+await writeFile(${JSON.stringify(join(dir, 'users.schema.mts'))}, ${JSON.stringify(schema('second'))});
+console.log(JSON.stringify([first, await read()]));`);
+    expect(result).toEqual(['first', 'second']);
+  });
+
+  it('rejects local .cts dependencies with migration instructions', async () => {
+    const entry = join(dir, 'users.schema.ts');
+    await writeFile(join(dir, 'role.cts'), "module.exports = 'admin';");
+    await writeFile(entry, "export { default } from './role.cts';");
+    const message = await runProgram<string>(`import { createSchemaImports } from '${internalLibrary}';
+try { await createSchemaImports().import(${JSON.stringify(entry)}); }
+catch (error) { console.log(JSON.stringify(error.message)); }`);
+    expect(message).toMatch(/role\.cts.*ESM.*\.ts.*\.mts/);
+  });
+
+  it('leaves a legacy loader’s versioned .cts imports alone', async () => {
+    await writeFile(join(dir, 'legacy.cts'), "module.exports = 'legacy';");
+    const result = await runProgram<string>(`import { createSchemaImports } from '${internalLibrary}';
+createSchemaImports();
+const legacy = await import('./legacy.cts?linesDbV=old');
+console.log(JSON.stringify(legacy.default));`);
+    expect(result).toBe('legacy');
+  });
+
+  it('maps a runtime error past erased types', async () => {
+    const file = join(dir, 'broken schema.mts');
+    await writeFile(
+      file,
+      'interface Options {\n  id: string;\n}\nconst options: Options = { id: "test" };\nthrow new Error(options.id);',
+    );
+    const stack = await runProgram<string>(`import { createSchemaImports } from '${internalLibrary}';
+process.setSourceMapsEnabled(true);
+try { await createSchemaImports().import(${JSON.stringify(file)}); }
+catch (error) { console.log(JSON.stringify(error.stack)); }`);
+    expect(stack).toContain('broken schema.mts:5:7');
+  });
+
   it('notices an edit made to an imported file while the tables were being read', async () => {
     await mkdir(join(dir, 'shared'));
     await writeFile(
@@ -812,12 +877,12 @@ await db.close();
     expect(result.reported).toContain('helper.ts');
   });
 
-  it('imports through the state an earlier copy of the package left, which has no record of the URLs', async () => {
+  it('tracks dependencies independently of an earlier loader in the same process', async () => {
     await writeFile(join(dir, 'a.mjs'), "export const a = 'a';\n");
     await writeFile(join(dir, 't.schema.mjs'), "import { a } from './a.mjs';\nexport const seen = a;\n");
 
     const result = await runProgram<{ files: string[] }>(`import { basename } from 'node:path';
-globalThis[Symbol.for('lines-db:schema-imports:1')] = { graph: new Map(), versions: new Map(), hashes: new Map(), salt: '', hooked: false };
+globalThis[Symbol.for('lines-db:schema-imports:1')] = { graph: new Map(), versions: new Map(), hashes: new Map(), salt: '', hooked: true };
 const { createSchemaImports } = await import('${internalLibrary}');
 const imports = createSchemaImports();
 await imports.import(${JSON.stringify(join(dir, 't.schema.mjs'))});

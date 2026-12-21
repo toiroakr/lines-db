@@ -5,7 +5,7 @@ import { join } from 'node:path';
  * Supported schema file extensions, in priority order.
  * The first match wins when discovering schema files.
  */
-export const SCHEMA_EXTENSIONS = ['.schema.ts', '.schema.mts', '.schema.cts'] as const;
+export const SCHEMA_EXTENSIONS = ['.schema.ts', '.schema.mts'] as const;
 export type SchemaExtension = (typeof SCHEMA_EXTENSIONS)[number];
 
 /**
@@ -14,22 +14,43 @@ export type SchemaExtension = (typeof SCHEMA_EXTENSIONS)[number];
 const SCHEMA_TO_JS_IMPORT_MAP: Record<string, string> = {
   '.schema.ts': '.schema.js',
   '.schema.mts': '.schema.mjs',
-  '.schema.cts': '.schema.cjs',
 };
+
+// Probe the old name last so a project cannot silently lose validation during an upgrade.
+const lookupExtensions = [...SCHEMA_EXTENSIONS, '.schema.cts'];
+
+export class UnsupportedSchemaError extends Error {
+  override name = 'UnsupportedSchemaError';
+
+  constructor(file: string) {
+    super(`Unsupported CommonJS schema file "${file}". Convert it to ESM and use .ts or .mts instead of .cts.`);
+  }
+}
+
+function schemaPath(file: string): string {
+  if (file.endsWith('.cts')) throw new UnsupportedSchemaError(file);
+  return file;
+}
 
 /**
  * Try each supported schema extension and return the full path of the first
  * one that exists on disk. Returns undefined if none is found.
  */
 export async function findSchemaFile(dir: string, tableName: string): Promise<string | undefined> {
-  for (const ext of SCHEMA_EXTENSIONS) {
+  const file = await locateSchemaFile(dir, tableName);
+  return file && schemaPath(file);
+}
+
+// Track legacy files for reloads even when only a different table is being initialized.
+export async function locateSchemaFile(dir: string, tableName: string): Promise<string | undefined> {
+  for (const ext of lookupExtensions) {
     const candidate = join(dir, `${tableName}${ext}`);
     try {
       await access(candidate);
-      return candidate;
     } catch {
-      // Continue to next extension
+      continue;
     }
+    return candidate;
   }
   return undefined;
 }
@@ -43,10 +64,10 @@ export function findSchemaFileInEntries(
   tableName: string,
   entries: { isFile(): boolean; name: string }[],
 ): string | undefined {
-  for (const ext of SCHEMA_EXTENSIONS) {
+  for (const ext of lookupExtensions) {
     const candidateName = `${tableName}${ext}`;
     if (entries.some((e) => e.isFile() && e.name === candidateName)) {
-      return join(dataDirPath, candidateName);
+      return schemaPath(join(dataDirPath, candidateName));
     }
   }
   return undefined;
@@ -74,7 +95,7 @@ export function extractTableNameFromSchemaFile(fileName: string): string | null 
 
 /**
  * Rewrite a TypeScript path to its JavaScript counterpart for ESM imports.
- * ".schema.ts" -> ".schema.js", ".schema.mts" -> ".schema.mjs", ".schema.cts" -> ".schema.cjs"
+ * ".schema.ts" -> ".schema.js", ".schema.mts" -> ".schema.mjs"
  */
 export function rewriteExtensionForImport(filePath: string): string {
   for (const [tsExt, jsExt] of Object.entries(SCHEMA_TO_JS_IMPORT_MAP)) {

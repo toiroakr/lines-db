@@ -21,8 +21,8 @@ describe('schema-extensions', () => {
       expect(isSchemaFile('users.schema.mts')).toBe(true);
     });
 
-    it('should recognize .schema.cts', () => {
-      expect(isSchemaFile('users.schema.cts')).toBe(true);
+    it('should reject .schema.cts', () => {
+      expect(isSchemaFile('users.schema.cts')).toBe(false);
     });
 
     it('should reject non-schema files', () => {
@@ -41,8 +41,8 @@ describe('schema-extensions', () => {
       expect(extractTableNameFromSchemaFile('users.schema.mts')).toBe('users');
     });
 
-    it('should extract from .schema.cts', () => {
-      expect(extractTableNameFromSchemaFile('users.schema.cts')).toBe('users');
+    it('should ignore .schema.cts', () => {
+      expect(extractTableNameFromSchemaFile('users.schema.cts')).toBeNull();
     });
 
     it('should return null for non-schema files', () => {
@@ -60,8 +60,8 @@ describe('schema-extensions', () => {
       expect(rewriteExtensionForImport('./users.schema.mts')).toBe('./users.schema.mjs');
     });
 
-    it('.schema.cts -> .schema.cjs', () => {
-      expect(rewriteExtensionForImport('./users.schema.cts')).toBe('./users.schema.cjs');
+    it('leaves unsupported paths alone', () => {
+      expect(rewriteExtensionForImport('./users.schema.cts')).toBe('./users.schema.cts');
     });
 
     it('should not modify paths without matching extensions', () => {
@@ -92,10 +92,10 @@ describe('schema-extensions', () => {
       expect(result).toBe(join(testDir, 'users.schema.mts'));
     });
 
-    it('should find .schema.cts file', async () => {
-      await writeFile(join(testDir, 'users.schema.cts'), 'export const schema = {};');
-      const result = await findSchemaFile(testDir, 'users');
-      expect(result).toBe(join(testDir, 'users.schema.cts'));
+    it('prefers a supported file during migration from .cts', async () => {
+      await writeFile(join(testDir, 'users.schema.cts'), '');
+      await writeFile(join(testDir, 'users.schema.mts'), '');
+      expect(await findSchemaFile(testDir, 'users')).toBe(join(testDir, 'users.schema.mts'));
     });
 
     it('should prefer .schema.ts over .schema.mts', async () => {
@@ -139,6 +139,11 @@ describe('schema-extensions', () => {
       expect(result).toBe(join('/data', 'users.schema.ts'));
     });
 
+    it('does not silently generate a schemaless table for a .cts schema', () => {
+      const entries = [{ isFile: () => true, name: 'users.schema.cts' }];
+      expect(() => findSchemaFileInEntries('/data', 'users', entries)).toThrow(/users\.schema\.cts.*ESM/);
+    });
+
     it('should return undefined when no schema file in entries', () => {
       const entries = [{ isFile: () => true, name: 'users.jsonl' }];
       const result = findSchemaFileInEntries('/data', 'users', entries);
@@ -148,7 +153,7 @@ describe('schema-extensions', () => {
 
   describe('SCHEMA_EXTENSIONS', () => {
     it('should have correct priority order', () => {
-      expect(SCHEMA_EXTENSIONS).toEqual(['.schema.ts', '.schema.mts', '.schema.cts']);
+      expect(SCHEMA_EXTENSIONS).toEqual(['.schema.ts', '.schema.mts']);
     });
   });
 });

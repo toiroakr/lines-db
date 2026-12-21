@@ -1,7 +1,7 @@
 /**
  * Supported schema file extensions (priority order).
  */
-export const SCHEMA_EXTENSIONS = ['.schema.ts', '.schema.mts', '.schema.cts'] as const;
+export const SCHEMA_EXTENSIONS = ['.schema.ts', '.schema.mts'] as const;
 
 /**
  * Check if a filename is a schema file.

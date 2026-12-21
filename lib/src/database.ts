@@ -7,7 +7,7 @@ import { createSchemaImports, hashContent, MISSING_HASH, type SchemaImports } fr
 import { DirectoryScanner } from './directory-scanner.js';
 import { hasBackward } from './schema.js';
 import { keepUnknownFields, mergeFields } from './merge-fields.js';
-import { findSchemaFile } from './schema-extensions.js';
+import { findSchemaFile, locateSchemaFile } from './schema-extensions.js';
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
@@ -389,8 +389,12 @@ export class LinesDB<Tables extends TableDefs> {
     this.scannedJsonlFiles = listJsonlFiles(this.tables);
     this.observedHashes.clear();
     this.schemaFileStates.clear();
+    // Keep paths even for a table that fails to load and is dropped from this.tables.
+    const schemaPaths = new Map<string, string>();
     for (const [name, config] of this.tables) {
-      this.schemaFileStates.set(name, await this.schemaFileState(name, config));
+      const state = await this.schemaFileState(name, config);
+      this.schemaFileStates.set(name, state);
+      if (state) schemaPaths.set(name, state.split('\0')[0]);
     }
 
     // Determine which tables to load
@@ -418,12 +422,6 @@ export class LinesDB<Tables extends TableDefs> {
     // Load tables with dependency resolution
     const imports = createSchemaImports();
     this.schemaImports = imports;
-    // Taken before the tables are read: a table that fails to load is dropped from `this.tables`, and its imports still matter
-    const schemaPaths = new Map<string, string>();
-    for (const [name, config] of this.tables) {
-      const schemaPath = await this.findTableSchemaFile(name, config);
-      if (schemaPath) schemaPaths.set(name, schemaPath);
-    }
     try {
       for (const tableNameToLoad of tablesToLoad) {
         if (!attemptedTables.has(tableNameToLoad)) {
@@ -3480,7 +3478,7 @@ export class LinesDB<Tables extends TableDefs> {
 
   private async schemaFileState(tableName: string, config: TableConfig): Promise<string> {
     if (config.validationSchema) return '';
-    const schemaPath = await this.findTableSchemaFile(tableName, config);
+    const schemaPath = await locateSchemaFile(this.config.schemaDir ?? dirname(config.jsonlPath), tableName);
     if (!schemaPath) return '';
     return `${schemaPath}\0${hashJsonlContent(await readFile(schemaPath, 'utf-8'))}`;
   }
