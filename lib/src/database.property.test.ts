@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { LinesDB } from './database.js';
 import { fillFields } from './fill.js';
@@ -97,8 +97,8 @@ describe('database boundary properties', () => {
     );
   });
 
-  it('splits generated SQL statements without splitting quoted semicolons', () => {
-    fc.assert(
+  it('splits generated SQL statements without splitting quoted semicolons', async () => {
+    await fc.assert(
       fc.property(fc.array(fc.string(), { minLength: 1, maxLength: 20 }), (values) => {
         const statements = values.map((value) => `SELECT '${value.replaceAll("'", "''")}'`);
         expect(splitStatements(statements.join(';\n') + ';')).toEqual(statements);
@@ -107,8 +107,8 @@ describe('database boundary properties', () => {
     );
   });
 
-  it('keeps trigger bodies together and strips inter-statement comments', () => {
-    fc.assert(
+  it('keeps trigger bodies together and strips inter-statement comments', async () => {
+    await fc.assert(
       fc.property(fc.string(), (value) => {
         const quoted = `'${value.replaceAll("'", "''")}'`;
         const trigger = `CREATE TRIGGER property_trigger AFTER INSERT ON notes BEGIN SELECT ${quoted}; SELECT CASE WHEN 1 THEN 'END' END; END`;
@@ -118,8 +118,8 @@ describe('database boundary properties', () => {
     );
   });
 
-  it('refuses pragma assignments while permitting known read-only pragma arguments', () => {
-    fc.assert(
+  it('refuses pragma assignments while permitting known read-only pragma arguments', async () => {
+    await fc.assert(
       fc.property(fc.nat(), (value) => {
         expect(isReadOnlyStatement(`PRAGMA user_version = ${value}`)).toBe(false);
         expect(isReadOnlyStatement(`PRAGMA user_version(${value})`)).toBe(false);
