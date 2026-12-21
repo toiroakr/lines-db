@@ -8,7 +8,7 @@
   },
   "scripts": {
     "e2e": "pnpm --workspace-root build && e2e run",
-    "e2e:deterministic": "pnpm e2e tests/studio.e2e.ts",
+    "e2e:deterministic": "node --experimental-strip-types --test agent-model.test.mjs && pnpm e2e tests/studio.e2e.ts",
     "e2e:agent": "pnpm e2e tests/agent.e2e.ts",
     "e2e:report": "node -e \"process.stdout.write(require('node:fs').readFileSync('.e2e/summary.md', 'utf8'))\"",
     "e2e:report:html": "node html-report.ts",
@@ -16,10 +16,10 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@ai-sdk/openai": "^4.0.137",
+    "@ai-sdk/openai": "^4.0.139",
     "@e2e-dev/web": "^0.17.2",
     "@types/node": "^26.6.12",
-    "ai": "^7.1.9",
+    "ai": "^7.1.13",
     "e2e": "^0.26.1",
     "playwright": "^1.66.0",
     "typescript": "^6.0.3",
