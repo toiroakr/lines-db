@@ -106,8 +106,9 @@ export class JsonlPreviewPanel {
       localResourceRoots: [vscode.Uri.joinPath(extensionUri, 'dist', 'prism')],
     });
 
-    JsonlPreviewPanel.currentPanel = new JsonlPreviewPanel(panel, extensionUri);
-    JsonlPreviewPanel.currentPanel.initializeWithActiveEditor();
+    const preview = new JsonlPreviewPanel(panel, extensionUri);
+    JsonlPreviewPanel.currentPanel = preview;
+    preview.initializeWithActiveEditor();
   }
 
   /**
