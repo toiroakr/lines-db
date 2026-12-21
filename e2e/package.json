@@ -8,7 +8,7 @@
   },
   "scripts": {
     "e2e": "pnpm --workspace-root build && e2e run",
-    "e2e:deterministic": "pnpm e2e tests/studio.e2e.ts",
+    "e2e:deterministic": "node --experimental-strip-types --test agent-model.test.mjs && pnpm e2e tests/studio.e2e.ts",
     "e2e:agent": "pnpm e2e tests/agent.e2e.ts",
     "e2e:report": "node -e \"process.stdout.write(require('node:fs').readFileSync('.e2e/summary.md', 'utf8'))\"",
     "e2e:report:html": "node html-report.ts",
