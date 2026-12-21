@@ -15,7 +15,6 @@ export interface MigrationSessionInfo {
 export class MigrationSessionManager {
   private static sessions = new Map<string, MigrationSessionInfo>();
   private static diagnosticCollection: vscode.DiagnosticCollection;
-  private static watcher?: vscode.FileSystemWatcher;
 
   static initialize(context: vscode.ExtensionContext) {
     this.diagnosticCollection = vscode.languages.createDiagnosticCollection('lines-db-migration');
