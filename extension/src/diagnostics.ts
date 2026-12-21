@@ -169,18 +169,7 @@ export class DiagnosticsProvider {
 
       this.diagnosticCollection.set(document.uri, diagnostics);
     } catch (error) {
-      const cause = error instanceof Error && 'cause' in error ? error.cause : undefined;
-      const schemaError = cause instanceof Error && cause.name === 'UnsupportedSchemaError' ? cause : error;
-      if (schemaError instanceof Error && schemaError.name === 'UnsupportedSchemaError') {
-        const diagnostic = new vscode.Diagnostic(
-          new vscode.Range(0, 0, 0, 0),
-          schemaError.message,
-          vscode.DiagnosticSeverity.Error,
-        );
-        diagnostic.source = 'lines-db';
-        this.diagnosticCollection.set(document.uri, [diagnostic]);
-        return;
-      }
+      if (this.reportUnsupportedSchema(document, error)) return;
       // If validation fails (e.g., no schema), clear diagnostics for this document only
       const outputChannel = global.__linesDbOutputChannel;
       if (outputChannel) {
@@ -292,10 +281,26 @@ export class DiagnosticsProvider {
 
       this.diagnosticCollection.set(document.uri, diagnostics);
     } catch (error) {
+      if (this.reportUnsupportedSchema(document, error)) return;
       // If validation fails (e.g., no schema), clear diagnostics for this document
       this.diagnosticCollection.set(document.uri, []);
       console.error('Failed to validate temp file:', error);
     }
+  }
+
+  private reportUnsupportedSchema(document: vscode.TextDocument, error: unknown): boolean {
+    const cause = error instanceof Error && 'cause' in error ? error.cause : undefined;
+    const problem = [error, cause].find((e): e is Error => e instanceof Error && e.name === 'UnsupportedSchemaError');
+    if (!problem) return false;
+
+    const diagnostic = new vscode.Diagnostic(
+      new vscode.Range(0, 0, 0, 0),
+      problem.message,
+      vscode.DiagnosticSeverity.Error,
+    );
+    diagnostic.source = 'lines-db';
+    this.diagnosticCollection.set(document.uri, [diagnostic]);
+    return true;
   }
 
   dispose() {

@@ -669,6 +669,15 @@ catch (error) { console.log(JSON.stringify(error.message)); }`);
     expect(message).toMatch(/role\.cts.*ESM.*\.ts.*\.mts/);
   });
 
+  it('leaves a legacy loader’s versioned .cts imports alone', async () => {
+    await writeFile(join(dir, 'legacy.cts'), "module.exports = 'legacy';");
+    const result = await runProgram<string>(`import { createSchemaImports } from '${internalLibrary}';
+createSchemaImports();
+const legacy = await import('./legacy.cts?linesDbV=old');
+console.log(JSON.stringify(legacy.default));`);
+    expect(result).toBe('legacy');
+  });
+
   it('maps a runtime error past erased types', async () => {
     const file = join(dir, 'broken schema.mts');
     await writeFile(
@@ -868,12 +877,12 @@ await db.close();
     expect(result.reported).toContain('helper.ts');
   });
 
-  it('imports through the state an earlier copy of the package left, which has no record of the URLs', async () => {
+  it('tracks dependencies independently of an earlier loader in the same process', async () => {
     await writeFile(join(dir, 'a.mjs'), "export const a = 'a';\n");
     await writeFile(join(dir, 't.schema.mjs'), "import { a } from './a.mjs';\nexport const seen = a;\n");
 
     const result = await runProgram<{ files: string[] }>(`import { basename } from 'node:path';
-globalThis[Symbol.for('lines-db:schema-imports:1')] = { graph: new Map(), versions: new Map(), hashes: new Map(), salt: '', hooked: false };
+globalThis[Symbol.for('lines-db:schema-imports:1')] = { graph: new Map(), versions: new Map(), hashes: new Map(), salt: '', hooked: true };
 const { createSchemaImports } = await import('${internalLibrary}');
 const imports = createSchemaImports();
 await imports.import(${JSON.stringify(join(dir, 't.schema.mjs'))});

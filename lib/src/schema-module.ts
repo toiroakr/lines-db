@@ -5,9 +5,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { UnsupportedSchemaError } from './schema-extensions.js';
 
-const VERSION_PARAM = 'linesDbV';
-// Not the shape of one copy of this package: another copy, of another version, shares the hook and the graph
-const SHARED = Symbol.for('lines-db:schema-imports:1');
+// The ESM loader must not transform or reject files versioned by a legacy loader in the same process.
+const VERSION_PARAM = 'linesDbEsmV';
+const SHARED = Symbol.for('lines-db:schema-imports:2');
 
 export interface SchemaImports {
   /** The module a schema file exports, with the project files it imports as they are now */
@@ -33,7 +33,6 @@ interface Shared {
   /** Changes after an import failed, so that every file is imported anew: Node.js 22 keeps a failed import under its URL */
   salt: string;
   hooked: boolean;
-  typescriptHooked?: boolean;
 }
 
 let counter = 0;
@@ -47,10 +46,6 @@ const shared: Shared = ((globalThis as Record<symbol, unknown>)[SHARED] ??= {
   salt: '',
   hooked: false,
 }) as Shared;
-
-// Not only in the initializer above: a copy of the package that ran before this one left the record without them
-shared.evaluated ??= new Map();
-shared.evaluatedUrls ??= new Set();
 
 const packageRoots = new Map<string, string>();
 
@@ -181,24 +176,18 @@ function transformSchema(file: string): string {
 function hookImports(): boolean {
   // Without synchronous hooks (a runtime other than Node.js) only the schema file itself is read again
   if (typeof nodeModule.registerHooks !== 'function') return false;
-  // Another loaded copy may have installed only the versioning hook.
-  if (!shared.typescriptHooked) {
-    nodeModule.registerHooks({
-      load(url, context, nextLoad) {
-        if (!url.startsWith('file:') || !url.includes(VERSION_PARAM)) return nextLoad(url, context);
-        const parsed = new URL(url);
-        if (!parsed.searchParams.has(VERSION_PARAM) || !/\.[cm]?ts$/.test(parsed.pathname)) {
-          return nextLoad(url, context);
-        }
-        const file = fileURLToPath(parsed);
-        if (file.endsWith('.cts')) throw new UnsupportedSchemaError(file);
-        return { format: 'module', shortCircuit: true, source: transformSchema(file) };
-      },
-    });
-    shared.typescriptHooked = true;
-  }
   if (shared.hooked) return true;
   nodeModule.registerHooks({
+    load(url, context, nextLoad) {
+      if (!url.startsWith('file:') || !url.includes(VERSION_PARAM)) return nextLoad(url, context);
+      const parsed = new URL(url);
+      if (!parsed.searchParams.has(VERSION_PARAM) || !/\.[cm]?ts$/.test(parsed.pathname)) {
+        return nextLoad(url, context);
+      }
+      const file = fileURLToPath(parsed);
+      if (file.endsWith('.cts')) throw new UnsupportedSchemaError(file);
+      return { format: 'module', shortCircuit: true, source: transformSchema(file) };
+    },
     resolve(specifier, context, nextResolve) {
       let resolved;
       try {
