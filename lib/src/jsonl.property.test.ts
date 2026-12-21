@@ -1,7 +1,7 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { JsonlReader } from './jsonl-reader.js';
 import { jsonlRecordLines } from './jsonl-record-lines.js';
@@ -46,8 +46,8 @@ describe('JSONL properties', () => {
     );
   });
 
-  it('tracks physical lines across blank lines, BOM and CRLF', () => {
-    fc.assert(
+  it('tracks physical lines across blank lines, BOM and CRLF', async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.record({ row, blanks: fc.integer({ min: 0, max: 4 }) }), { maxLength: 20 }),
         fc.boolean(),
