@@ -19,7 +19,7 @@ import { resolveValidationTarget } from './dataset-config.js';
 if (
   !process.sourceMapsEnabled &&
   !process.execArgv.includes('--no-enable-source-maps') &&
-  !process.env.NODE_OPTIONS?.split(/\s+/).includes('--no-enable-source-maps')
+  !process.env.NODE_OPTIONS?.replaceAll('"', '').split(/\s+/).includes('--no-enable-source-maps')
 ) {
   process.setSourceMapsEnabled(true);
 }

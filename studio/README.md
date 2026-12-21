@@ -319,4 +319,4 @@ Field names and the text of fields use a fixed `0.75rem` that no variable change
 4. Update snapshots, position-dependent tests, and CSS selectors for the split heading and toolbar, the new action order, and the save and theme controls below the grid. The CLI uses the same layout.
 5. Add host styles for elements outside Studio that previously relied on the Studio stylesheet. Style Studio with part props, the documented attributes, and CSS variables.
 
-With the matching version of lines-db, Studio loads TypeScript schemas and their local imports automatically, including when you start Studio from code.
+With the matching version of lines-db, Studio loads TypeScript schemas and imports within the same package automatically, including when you start Studio from code. Node loads imports from other packages.

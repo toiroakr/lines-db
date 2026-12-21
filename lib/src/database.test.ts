@@ -70,6 +70,41 @@ describe('LinesDB', () => {
       }
     });
 
+    it('ignores unrelated .cts schemas when initializing one table', async () => {
+      await writeTable('users', '{"id":1}\n');
+      await writeFile(join(testDir, 'archive.jsonl'), '{"id":2}\n');
+      await writeFile(join(testDir, 'archive.schema.cts'), 'module.exports = {};');
+      const db = LinesDB.create({ dataDir: testDir });
+      try {
+        unwrap(await db.initialize({ tableName: 'users' }));
+        expect(await db.initialize({ tableName: 'archive' })).toMatchObject({
+          ok: false,
+          error: { name: 'UnsupportedSchemaError' },
+        });
+      } finally {
+        await db.close();
+      }
+    });
+
+    it('rejects a .cts schema needed by a foreign key', async () => {
+      await writeTable('orders', '{"id":1,"userId":2}\n');
+      await appendFile(
+        join(testDir, 'orders.schema.ts'),
+        "export const foreignKeys = [{ column: 'userId', references: { table: 'users', column: 'id' } }];",
+      );
+      await writeFile(join(testDir, 'users.jsonl'), '{"id":2}\n');
+      await writeFile(join(testDir, 'users.schema.cts'), 'module.exports = {};');
+      const db = LinesDB.create({ dataDir: testDir });
+      try {
+        expect(await db.initialize({ tableName: 'orders' })).toMatchObject({
+          ok: false,
+          error: { name: 'UnsupportedSchemaError' },
+        });
+      } finally {
+        await db.close();
+      }
+    });
+
     it('should load multiple tables', async () => {
       await writeTable('users', '{"id":1}\n');
       await writeTable('products', '{"id":1}\n');

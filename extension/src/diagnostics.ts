@@ -24,7 +24,7 @@ export class DiagnosticsProvider {
     this.disposables.push(
       vscode.workspace.onDidSaveTextDocument(async (doc) => {
         // Check if this is a schema file
-        if (isSchemaFile(doc.fileName)) {
+        if (isSchemaFile(doc.fileName) || doc.fileName.endsWith('.schema.cts')) {
           await this.revalidateRelatedJsonlFiles(doc);
         }
       }),
@@ -41,7 +41,9 @@ export class DiagnosticsProvider {
   private async revalidateRelatedJsonlFiles(schemaDocument: vscode.TextDocument) {
     // Extract table name from schema file name (e.g., "users.schema.ts" -> "users")
     const schemaFileName = path.basename(schemaDocument.fileName);
-    const tableName = extractTableNameFromSchema(schemaFileName);
+    const tableName = schemaFileName.endsWith('.schema.cts')
+      ? schemaFileName.slice(0, -'.schema.cts'.length)
+      : extractTableNameFromSchema(schemaFileName);
     if (!tableName) return;
 
     // Find corresponding JSONL file in the same directory
@@ -167,10 +169,12 @@ export class DiagnosticsProvider {
 
       this.diagnosticCollection.set(document.uri, diagnostics);
     } catch (error) {
-      if (error instanceof Error && error.name === 'UnsupportedSchemaError') {
+      const cause = error instanceof Error && 'cause' in error ? error.cause : undefined;
+      const schemaError = cause instanceof Error && cause.name === 'UnsupportedSchemaError' ? cause : error;
+      if (schemaError instanceof Error && schemaError.name === 'UnsupportedSchemaError') {
         const diagnostic = new vscode.Diagnostic(
           new vscode.Range(0, 0, 0, 0),
-          error.message,
+          schemaError.message,
           vscode.DiagnosticSeverity.Error,
         );
         diagnostic.source = 'lines-db';

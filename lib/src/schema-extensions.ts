@@ -37,6 +37,12 @@ function schemaPath(file: string): string {
  * one that exists on disk. Returns undefined if none is found.
  */
 export async function findSchemaFile(dir: string, tableName: string): Promise<string | undefined> {
+  const file = await locateSchemaFile(dir, tableName);
+  return file && schemaPath(file);
+}
+
+// Track legacy files for reloads even when only a different table is being initialized.
+export async function locateSchemaFile(dir: string, tableName: string): Promise<string | undefined> {
   for (const ext of lookupExtensions) {
     const candidate = join(dir, `${tableName}${ext}`);
     try {
@@ -44,7 +50,7 @@ export async function findSchemaFile(dir: string, tableName: string): Promise<st
     } catch {
       continue;
     }
-    return schemaPath(candidate);
+    return candidate;
   }
   return undefined;
 }
