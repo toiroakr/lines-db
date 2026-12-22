@@ -16,10 +16,10 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@ai-sdk/openai": "^4.0.140",
+    "@ai-sdk/openai": "^4.0.141",
     "@e2e-dev/web": "^0.17.2",
     "@types/node": "^26.6.12",
-    "ai": "^7.1.14",
+    "ai": "^7.1.15",
     "e2e": "^0.26.1",
     "playwright": "^1.66.1",
     "typescript": "^6.0.3",
