@@ -67,7 +67,7 @@
     }
   },
   "dependencies": {
-    "@politty/loculus": "^0.7.0",
+    "@politty/loculus": "^0.7.2",
     "@standard-schema/spec": "^1.1.0",
     "loculus": "^0.4.3",
     "oxc-transform": "^0.163.0",
