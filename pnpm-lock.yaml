@@ -313,8 +313,8 @@ snapshots:
 			"name": "lines-db",
 			"dependencies": {
 				"@politty/loculus": {
-					"specifier": "^0.7.0",
-					"version": "0.7.0",
+					"specifier": "^0.7.2",
+					"version": "0.7.2",
 				},
 				"@standard-schema/spec": {
 					"specifier": "^1.1.0",
@@ -2538,8 +2538,8 @@ snapshots:
 			"engines": {"node": ">=22.13"},
 		},
 
-		"@politty/loculus@0.7.0": {
-			"integrity": "sha512-136Cpj10nHn5JHAjBI7kTqEZ0exfbQIroggitiXYL3aXSBHrolTEjbiDYCQ4rsNlXDUR+MaUFAURuwLmuENiww==",
+		"@politty/loculus@0.7.2": {
+			"integrity": "sha512-4Rs5XwcuaDQAlDeA2fWvKNY6SeLH5QXDgKsnEXXFRSPYTAk4V22cNDjvJwdaIifLoee9QqRM1qtBBnZxrnXAtw==",
 			"engines": {"node": ">=22.18.0"},
 			"hasBin": true,
 			"peerDependencies": {
@@ -2549,7 +2549,7 @@ snapshots:
 					"optional": true,
 				},
 				"@inquirer/prompts": {
-					"specifier": "^8.3.2",
+					"specifier": "^8.3.2 || ^9.0.0",
 					"optional": true,
 				},
 				"loculus": {
