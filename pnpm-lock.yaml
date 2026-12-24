@@ -217,8 +217,8 @@ snapshots:
 		"e2e": {
 			"devDependencies": {
 				"@ai-sdk/openai": {
-					"specifier": "^4.0.141",
-					"version": "4.0.141",
+					"specifier": "^4.0.142",
+					"version": "4.0.142",
 				},
 				"@e2e-dev/web": {
 					"specifier": "^0.17.2",
@@ -229,8 +229,8 @@ snapshots:
 					"version": "26.6.12",
 				},
 				"ai": {
-					"specifier": "^7.1.15",
-					"version": "7.1.15",
+					"specifier": "^7.1.16",
+					"version": "7.1.16",
 				},
 				"e2e": {
 					"specifier": "^0.26.1",
@@ -571,8 +571,8 @@ snapshots:
 	},
 
 	"packages": {
-		"@ai-sdk/gateway@4.0.176": {
-			"integrity": "sha512-Z2lARnYzucflgIe3i3GT3XxhKbqgiU/J4u8H0YZujcFEinDbxNYENKBbQZTvUlThDuW5A8VLadaE6K78h2U8Rg==",
+		"@ai-sdk/gateway@4.0.177": {
+			"integrity": "sha512-YAaawxERJ0VmMbvO7uXuRDSK7Eqq2KHprJ4TpHCjOvJmUeO32LbhLGz+751zb/CAbg+ZPic0JFiO1rFXg9kWQw==",
 			"engines": {"node": ">=22"},
 			"peerDependencies": {
 				"zod": {
@@ -582,13 +582,13 @@ snapshots:
 			},
 			"dependencies": {
 				"@ai-sdk/provider": "4.0.43",
-				"@ai-sdk/provider-utils": "5.0.96",
+				"@ai-sdk/provider-utils": "5.0.97",
 				"@vercel/oidc": "6.0.4",
 			},
 		},
 
-		"@ai-sdk/openai@4.0.141": {
-			"integrity": "sha512-Oh/jFnxa+fnmUE31w4chXuFZdPXYjMWFRHiWMIem4ZGPdGcvXJhZ8j0T8SWH7piUiZgfogQltXr2zl0G4AOXiw==",
+		"@ai-sdk/openai@4.0.142": {
+			"integrity": "sha512-TBYIIWWE/vuso81gznVD5Stad5fXyewZhWsA1P92LV/Oy2/7EU6sWD+SQB/4s4tAhVlBH41sbgWMR+OLGoKO2Q==",
 			"engines": {"node": ">=22"},
 			"peerDependencies": {
 				"zod": {
@@ -598,12 +598,12 @@ snapshots:
 			},
 			"dependencies": {
 				"@ai-sdk/provider": "4.0.43",
-				"@ai-sdk/provider-utils": "5.0.96",
+				"@ai-sdk/provider-utils": "5.0.97",
 			},
 		},
 
-		"@ai-sdk/provider-utils@5.0.96": {
-			"integrity": "sha512-/Yj9xAWB2n/hC5PGYnQZJwahxo0Q5/oTbyX59AC8bscProOFbJ9flhFHHy0iaY/bWifKSziaeZYeimqn0EY5Rg==",
+		"@ai-sdk/provider-utils@5.0.97": {
+			"integrity": "sha512-SUBX9+v7SZf1M10u0SwppsEMxe9AMlD4pMlWwDrIjO8IMSuZ5z2ka+oEIXPBL4kVkJdjmIofWBcqOaloptkqIQ==",
 			"engines": {"node": ">=22"},
 			"peerDependencies": {
 				"zod": {
@@ -1063,7 +1063,7 @@ snapshots:
 			"peerDependencies": {
 				"ai": {
 					"specifier": "^7.0.0",
-					"version": "7.1.15",
+					"version": "7.1.16",
 					"optional": true,
 				},
 			},
@@ -5134,8 +5134,8 @@ snapshots:
 			"engines": {"node": ">= 14"},
 		},
 
-		"ai@7.1.15": {
-			"integrity": "sha512-HLesnufbVRwzNT0BFhS1sZubuep7PKMVPPs0ddCelZsyXExlLLNzMaRWVYYrtyAfJVM0TxwB/iAHklPQy+319A==",
+		"ai@7.1.16": {
+			"integrity": "sha512-Ly2pQqRTezyn0zHYhcq6DzSUYjO72fBWf0Bb+N5xk5FG5CfSnFBdgmJzEYudPLeT0G/AgWc6gNBYSK2jFX5Hng==",
 			"engines": {"node": ">=22"},
 			"peerDependencies": {
 				"zod": {
@@ -5144,9 +5144,9 @@ snapshots:
 				},
 			},
 			"dependencies": {
-				"@ai-sdk/gateway": "4.0.176",
+				"@ai-sdk/gateway": "4.0.177",
 				"@ai-sdk/provider": "4.0.43",
-				"@ai-sdk/provider-utils": "5.0.96",
+				"@ai-sdk/provider-utils": "5.0.97",
 			},
 		},
 
@@ -5444,7 +5444,7 @@ snapshots:
 				},
 				"@ai-sdk/openai": {
 					"specifier": "^4.0.0",
-					"version": "4.0.141",
+					"version": "4.0.142",
 					"optional": true,
 				},
 				"@ai-sdk/openai-compatible": {
@@ -5457,7 +5457,7 @@ snapshots:
 				},
 				"ai": {
 					"specifier": "^7.0.0",
-					"version": "7.1.15",
+					"version": "7.1.16",
 					"optional": true,
 				},
 			},
