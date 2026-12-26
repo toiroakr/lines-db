@@ -229,8 +229,8 @@ snapshots:
 					"version": "26.6.12",
 				},
 				"ai": {
-					"specifier": "^7.1.17",
-					"version": "7.1.17",
+					"specifier": "^7.1.18",
+					"version": "7.1.18",
 				},
 				"e2e": {
 					"specifier": "^0.26.1",
@@ -571,8 +571,8 @@ snapshots:
 	},
 
 	"packages": {
-		"@ai-sdk/gateway@4.0.178": {
-			"integrity": "sha512-vswGthV9Yi+uTmKbtbJkNUqkcBG/aCAQfvZc1dz9roMldNLKuwDLRq/AA1Ud4g8pjVl06HhcPGhK9/pjNXaqHQ==",
+		"@ai-sdk/gateway@4.0.179": {
+			"integrity": "sha512-tjhArIMI1QA38O9Ay4njtU3vHevCeZLB4QGY0kwxbyWMCKHykCSLpc7NT5QJQrUC/HQ8WNuBkv+ON/X5JzZmNw==",
 			"engines": {"node": ">=22"},
 			"peerDependencies": {
 				"zod": {
@@ -1063,7 +1063,7 @@ snapshots:
 			"peerDependencies": {
 				"ai": {
 					"specifier": "^7.0.0",
-					"version": "7.1.17",
+					"version": "7.1.18",
 					"optional": true,
 				},
 			},
@@ -4998,8 +4998,8 @@ snapshots:
 			"engines": {"node": ">= 14"},
 		},
 
-		"ai@7.1.17": {
-			"integrity": "sha512-tGMZeaK50RtHaPkBnIdps2TqA7wHp6TmFT7fppwlxpXz/6MO6b/LBRLUdfpCjFtuLCH5JKmdLNUSZkS3mkBvnw==",
+		"ai@7.1.18": {
+			"integrity": "sha512-WtmH6b7J2cn3T++fSXhv6MiTI7O16icxaEtjJDzvnLaY+1IpJ3IAjruzFIPk1Sd4KUX2DqCDZBlDwa74OsRV2w==",
 			"engines": {"node": ">=22"},
 			"peerDependencies": {
 				"zod": {
@@ -5008,7 +5008,7 @@ snapshots:
 				},
 			},
 			"dependencies": {
-				"@ai-sdk/gateway": "4.0.178",
+				"@ai-sdk/gateway": "4.0.179",
 				"@ai-sdk/provider": "4.0.43",
 				"@ai-sdk/provider-utils": "5.0.98",
 			},
@@ -5321,7 +5321,7 @@ snapshots:
 				},
 				"ai": {
 					"specifier": "^7.0.0",
-					"version": "7.1.17",
+					"version": "7.1.18",
 					"optional": true,
 				},
 			},
