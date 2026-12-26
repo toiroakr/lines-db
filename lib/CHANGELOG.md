@@ -1,5 +1,20 @@
 # @toiroakr/lines-db
 
+## 0.20.0
+
+### Minor Changes
+
+- 280835d: Load TypeScript schemas and their local dependencies in the schema loader, including enums and constructor parameter properties. The CLI and Studio no longer need to register a separate TypeScript loader.
+  
+  Breaking change: CommonJS TypeScript schemas and local `.cts` dependencies are no longer supported. Rename `<table>.schema.cts` to `<table>.schema.ts` or `<table>.schema.mts`, replace `require()` with ESM imports and use `export default` or `export const schema` instead of `module.exports`. Update local import paths too.
+
+### Patch Changes
+
+- a857461: fix(deps): update dependency @politty/loculus to ^0.7.0
+- fa4fbc8: fix(deps): update dependency oxc-transform to ^0.163.0
+- 55390b5: fix(deps): update dependency @politty/loculus to ^0.7.2
+- 14ffb99: fix(deps): update dependency oxc-transform to ^0.164.0
+
 ## 0.19.7
 
 ### Patch Changes
