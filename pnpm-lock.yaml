@@ -313,8 +313,8 @@ snapshots:
 			"name": "lines-db",
 			"dependencies": {
 				"@politty/loculus": {
-					"specifier": "^0.7.3",
-					"version": "0.7.3",
+					"specifier": "^0.8.0",
+					"version": "0.8.2",
 				},
 				"@standard-schema/spec": {
 					"specifier": "^1.1.0",
@@ -2538,8 +2538,8 @@ snapshots:
 			"engines": {"node": ">=22.13"},
 		},
 
-		"@politty/loculus@0.7.3": {
-			"integrity": "sha512-wdZzqG2SmLadWthg843BiI7C1WTBxOy+gt0ffpOF+TA7pi7FQ0r1iG4ZzNkcHP/Nc3JCN0gLGh9EasKncIx57A==",
+		"@politty/loculus@0.8.2": {
+			"integrity": "sha512-2FHuuhvVJWldNB6I4Alrr5n1eZvK0dFsIupE5WlOMrAwwJoz5pObttJrhp8U1R2AHflMq42efcnW+0OAd+rCQw==",
 			"engines": {"node": ">=22.18.0"},
 			"hasBin": true,
 			"peerDependencies": {
