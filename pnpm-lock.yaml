@@ -351,8 +351,8 @@ snapshots:
 					"version": "0.3.25",
 				},
 				"tsdown": {
-					"specifier": "^0.23.12",
-					"version": "0.23.12",
+					"specifier": "^0.23.13",
+					"version": "0.23.13",
 				},
 				"type-fest": {
 					"specifier": "^6.0.3",
@@ -397,8 +397,8 @@ snapshots:
 					"version": "0.3.25",
 				},
 				"tsdown": {
-					"specifier": "^0.23.12",
-					"version": "0.23.12",
+					"specifier": "^0.23.13",
+					"version": "0.23.13",
 				},
 				"typescript": {
 					"specifier": "^6.0.3",
@@ -7055,6 +7055,11 @@ snapshots:
 			"engines": {"node": ">=18"},
 		},
 
+		"tinyexec@1.6.0": {
+			"integrity": "sha512-0NVlXz0MHQ2c6UkCEgasj3w0M8hMj3KBF1Gy35yH0yJtOowfcoRj3pei9jZYJz5a4Z4MMLL/S7/5d2Tg0fX4Cw==",
+			"engines": {"node": ">=18"},
+		},
+
 		"tinyglobby@0.2.17": {
 			"integrity": "sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g==",
 			"engines": {"node": ">=12.0.0"},
@@ -7119,8 +7124,8 @@ snapshots:
 			},
 		},
 
-		"tsdown@0.23.12": {
-			"integrity": "sha512-WTzOcIIaQJtrJEgclNUz9pIzBrUZOtb5qjX+0cK+WibMETdwd5GybihvTJkWpqRwtRYB1E6vBs8jCCowKCMCIQ==",
+		"tsdown@0.23.13": {
+			"integrity": "sha512-7xwZtXbEtvHYRJw72asmg1y3Z4Yv+4g6j6ASt4lfudkyHYOBAXno7AgXxVZZtDV1VP2AesKEKpBsi3UE3rUgrg==",
 			"engines": {"node": "^22.18.0 || ^24.11.0 || >=26.0.0"},
 			"hasBin": true,
 			"peerDependencies": {
@@ -7129,11 +7134,11 @@ snapshots:
 					"optional": true,
 				},
 				"@tsdown/css": {
-					"specifier": "0.23.12",
+					"specifier": "0.23.13",
 					"optional": true,
 				},
 				"@tsdown/exe": {
-					"specifier": "0.23.12",
+					"specifier": "0.23.13",
 					"optional": true,
 				},
 				"@vitejs/devtools": {
@@ -7174,7 +7179,7 @@ snapshots:
 				"picomatch": "4.0.7",
 				"rolldown": "1.6.0",
 				"rolldown-plugin-dts": "0.31.3",
-				"tinyexec": "1.5.1",
+				"tinyexec": "1.6.0",
 				"tinyglobby": "0.2.17",
 				"tinyps": "0.5.2",
 				"unconfig-core": "7.5.0",
