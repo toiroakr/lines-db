@@ -217,8 +217,8 @@ snapshots:
 		"e2e": {
 			"devDependencies": {
 				"@ai-sdk/openai": {
-					"specifier": "^4.0.144",
-					"version": "4.0.144",
+					"specifier": "^4.0.145",
+					"version": "4.0.145",
 				},
 				"@e2e-dev/web": {
 					"specifier": "^0.17.2",
@@ -229,8 +229,8 @@ snapshots:
 					"version": "26.6.12",
 				},
 				"ai": {
-					"specifier": "^7.1.20",
-					"version": "7.1.20",
+					"specifier": "^7.1.21",
+					"version": "7.1.21",
 				},
 				"e2e": {
 					"specifier": "^0.26.1",
@@ -571,8 +571,8 @@ snapshots:
 	},
 
 	"packages": {
-		"@ai-sdk/gateway@4.0.180": {
-			"integrity": "sha512-JPgnzUlyiu9Olu2Fie4eHbJ+8V2azMpWZ++jA5HQzRelQVno3qBfkymlj59DkpF20ObgX3uZ/bW5l7cNOTAsCg==",
+		"@ai-sdk/gateway@4.0.181": {
+			"integrity": "sha512-Tvpu09WFED/3klMW+eyeqZDZ1o34lMb+JOsL+amNBq/i4b0niSRCmjcC96+Uo6l6zdiYuM1z4chznbR2yujYRQ==",
 			"engines": {"node": ">=22"},
 			"peerDependencies": {
 				"zod": {
@@ -587,8 +587,8 @@ snapshots:
 			},
 		},
 
-		"@ai-sdk/openai@4.0.144": {
-			"integrity": "sha512-h7jr9xOYoj9Q1BfWyby3m7cxq9Ir/NpwI0fcfIqiGvMhdGXlxvj0e1MqEmX94rSQDYGg7QFuONfUAHMiJW7Sfg==",
+		"@ai-sdk/openai@4.0.145": {
+			"integrity": "sha512-NpNdxt0+71Uo/AvRG0rjmybTO73aj6G8Lo1RQDqjq6sRKSECsxIfqExPNifAuqTNFMwBWqU67kI4hBiBSOSofA==",
 			"engines": {"node": ">=22"},
 			"peerDependencies": {
 				"zod": {
@@ -1063,7 +1063,7 @@ snapshots:
 			"peerDependencies": {
 				"ai": {
 					"specifier": "^7.0.0",
-					"version": "7.1.20",
+					"version": "7.1.21",
 					"optional": true,
 				},
 			},
@@ -5067,8 +5067,8 @@ snapshots:
 			"engines": {"node": ">= 14"},
 		},
 
-		"ai@7.1.20": {
-			"integrity": "sha512-G9WB3ySgM3Bz+0YsHcupuokODZAZucSgMZFXwa7GV8MjxD0njAM6lTabQ7n1K8YMpzTmvNUJtJ1Jgw0T6yIZsg==",
+		"ai@7.1.21": {
+			"integrity": "sha512-g/Z7/Xsgf0fLOj0j13mjf2v2mzl43EqrOfzWyOlkFhtFTm05N6O/21vsxcZOzpoAJ5XRJwLL5He1xsOO5G4QfQ==",
 			"engines": {"node": ">=22"},
 			"peerDependencies": {
 				"zod": {
@@ -5077,7 +5077,7 @@ snapshots:
 				},
 			},
 			"dependencies": {
-				"@ai-sdk/gateway": "4.0.180",
+				"@ai-sdk/gateway": "4.0.181",
 				"@ai-sdk/provider": "4.0.43",
 				"@ai-sdk/provider-utils": "5.0.99",
 			},
@@ -5377,7 +5377,7 @@ snapshots:
 				},
 				"@ai-sdk/openai": {
 					"specifier": "^4.0.0",
-					"version": "4.0.144",
+					"version": "4.0.145",
 					"optional": true,
 				},
 				"@ai-sdk/openai-compatible": {
@@ -5390,7 +5390,7 @@ snapshots:
 				},
 				"ai": {
 					"specifier": "^7.0.0",
-					"version": "7.1.20",
+					"version": "7.1.21",
 					"optional": true,
 				},
 			},
