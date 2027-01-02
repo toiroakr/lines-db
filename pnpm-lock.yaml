@@ -261,8 +261,8 @@ snapshots:
 					"version": "26.6.12",
 				},
 				"tsx": {
-					"specifier": "^4.23.16",
-					"version": "4.23.16",
+					"specifier": "^4.23.18",
+					"version": "4.23.18",
 				},
 				"typescript": {
 					"specifier": "^6.0.3",
@@ -7153,7 +7153,7 @@ snapshots:
 				},
 				"tsx": {
 					"specifier": "*",
-					"version": "4.23.16",
+					"version": "4.23.18",
 					"optional": true,
 				},
 				"typescript": {
@@ -7192,8 +7192,8 @@ snapshots:
 			"integrity": "sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==",
 		},
 
-		"tsx@4.23.16": {
-			"integrity": "sha512-AdAQF29QXfohymtFo7DAJVTfkiWrfPNVxlfs0vrS9Sly/FZfPBJRG308k51LNHY6lxPCdjIlxKwCGVY2kyqmKA==",
+		"tsx@4.23.18": {
+			"integrity": "sha512-nnoZb/d0N0Ix36f3lezKPIpiT2LGhUkEHuxApoHhHr4O6qujuljcjdTKmkqPFUAUABUn5pT0BArUZVPMKDK5Wg==",
 			"engines": {"node": ">=18.0.0"},
 			"hasBin": true,
 			"dependencies": {
@@ -7371,7 +7371,7 @@ snapshots:
 				},
 				"tsx": {
 					"specifier": "^4.8.1",
-					"version": "4.23.16",
+					"version": "4.23.18",
 					"optional": true,
 				},
 				"yaml": {
